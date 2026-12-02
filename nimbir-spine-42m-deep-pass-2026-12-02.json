@@ -1,0 +1,568 @@
+{
+ "artifact": "nimbir-spine-42m-deep-pass-2026-12-02.json",
+ "generated_at_utc": "2026-12-02T00:45:00Z",
+ "ask_uid": "8d1c01340b58b7d7ee37",
+ "prompt_id": "prm_82deb90d-40a2-401d-b8d0-d12894a7a853",
+ "founder_quote": "I still feel there is more to nimbir and 42M records",
+ "purpose": "First executed deep pass over the 41.86M-record claims spine. The 2026-11-06 council answer (prm_11b21306 v31) counted columns and named products; it left patient continuity unmeasured, ran no documentation-gap audit, and never priced the denial families. This artifact closes those gaps with aggregates only.",
+ "method": {
+  "read_only": true,
+  "sql_executed": "scripts/nimbir-spine-42m-deep-pass.sql",
+  "sources": [
+   {
+    "name": "claims spine (serving Postgres, `relay` db on the Beelink host, aule->beelink transport)",
+    "table": "bench_charge_lines",
+    "rows": 41859490
+   },
+   {
+    "name": "claim status spine",
+    "table": "bench_latest_claim_status",
+    "rows": 6120331
+   },
+   {
+    "name": "claim trajectory spine",
+    "table": "claim_trajectory_summary",
+    "rows": 5362897
+   },
+   {
+    "name": "coverage index (SQLite snapshot copied read-only from the canonical host)",
+    "table": "files/facet_progress/coverage_runs",
+    "rows": 1449088
+   },
+   {
+    "name": "Nimbir knowledge store (JSON docs)",
+    "table": "/mnt/nomoi-work/nimbir-knowledge",
+    "rows": 8376
+   }
+  ],
+  "privacy": "Aggregates only. No patient identifiers, no patient-level rows, no provider names. Every number below is a count or a sum over the corpus.",
+  "limits": [
+   "Charge-line fields are text, so 'present' means non-blank, not clinically valid.",
+   "service_date is skewed: 76.3% of all lines carry a 2024 service date (see finding F8).",
+   "cost and price are the charge-line columns as loaded; they are not payer-allowed amounts.",
+   "The KB candidate yield is a full census of the 8,374-document knowledge store, taken 2026-12-01.",
+   "Coverage percentages are a 2026-12-01 snapshot of the coverage index; mining was still stalled at snapshot time."
+  ]
+ },
+ "findings": {
+  "F1_patient_continuity": {
+   "headline": "Patients link across encounters and across years: the 2026-11-06 open fact is now measured, and it is positive.",
+   "distinct_patients_with_charge_lines": 279304,
+   "patients_with_at_least_one_claim_id": 211750,
+   "claims_per_patient": {
+    "1": 82324,
+    "2": 41537,
+    "3": 20940,
+    "4": 13177,
+    "5": 9128,
+    "6": 6686,
+    "7": 5200,
+    "8": 4229,
+    "9": 3363,
+    "10": 2767,
+    "11": 2329,
+    "12": 2010,
+    "13": 1606,
+    "14": 1543,
+    "15": 1295,
+    "16": 1176,
+    "17": 998,
+    "18": 845,
+    "max_observed": 337
+   },
+   "patients_spanning_2plus_report_years": 81237,
+   "patients_spanning_3plus_report_years": 23677,
+   "charge_line_report_window": {
+    "earliest": "2022-03-10",
+    "latest": "2025-10-23"
+   },
+   "why_it_matters": "The v31 answer blocked every patient-level product on 'whether hashed patients link across encounters'. They do: 279,304 patients, 81,237 of them (29.1%) with charge lines in two or more report years. Encounter-level and patient-level models over the spine are unblocked; the readmission and documentation-gap products stop being hypothetical.",
+   "patients_whose_lines_are_all_unlinked": 67554
+  },
+  "F2_claim_link_coverage": {
+   "headline": "Two thirds of the spine's lines - and 65% of its cost - carry no claim id. The spine is an encounter ledger, not a claim ledger.",
+   "charge_lines_total": 41859490,
+   "linked_lines": 14569404,
+   "linked_pct_of_lines": 34.8,
+   "unlinked_lines": 27290086,
+   "unlinked_pct_of_lines": 65.2,
+   "linked_cost": 3829636372,
+   "unlinked_cost": 7077589345,
+   "unlinked_pct_of_cost": 64.88,
+   "total_cost": 10907225717,
+   "linked_price": 2775599183,
+   "unlinked_price": 4736446000,
+   "total_price": 7512045182,
+   "unlinked_by_fin_class": [
+    {
+     "fin_class": "Daman Thiqa",
+     "lines": 17166044,
+     "cost": 4637972931
+    },
+    {
+     "fin_class": "MANDATE 2",
+     "lines": 3373793,
+     "cost": 444634096
+    },
+    {
+     "fin_class": "Daman Basic",
+     "lines": 2591282,
+     "cost": 484886034
+    },
+    {
+     "fin_class": "Daman Enhanced",
+     "lines": 1436984,
+     "cost": 358053714
+    },
+    {
+     "fin_class": "Self pay Packages",
+     "lines": 492921,
+     "cost": 84161657
+    },
+    {
+     "fin_class": "MANDATE 1",
+     "lines": 388936,
+     "cost": 577082359
+    },
+    {
+     "fin_class": "MANDATE 7",
+     "lines": 382164,
+     "cost": 166966376
+    },
+    {
+     "fin_class": "MANDATE 5",
+     "lines": 351219,
+     "cost": 113313381
+    },
+    {
+     "fin_class": "MANDATE 8",
+     "lines": 260843,
+     "cost": 41773751
+    },
+    {
+     "fin_class": "Self Pay",
+     "lines": 223170,
+     "cost": 24756260
+    },
+    {
+     "fin_class": "MANDATE 3",
+     "lines": 115905,
+     "cost": 17308803
+    },
+    {
+     "fin_class": "GOP Insurance",
+     "lines": 81203,
+     "cost": 13626349
+    }
+   ],
+   "unlinked_by_service_year": {
+    "2022": 3241979,
+    "2023": 1386043,
+    "2024": 20696383,
+    "2025": 1963414
+   },
+   "charge_line_claim_ids_that_reach_the_adjudication_spine": 938943,
+   "charge_line_claim_ids_total": 1043147,
+   "why_it_matters": "Any per-claim denial model built on this table sees 34.8% of the lines and 35.1% of the cost. The unlinked mass is dominated by the Daman Thiqa book (17.17M lines, $4.64B of cost). Claim-linking the Daman Thiqa book is the single highest-value data task left, and it is a join problem, not a collection problem."
+  },
+  "F3_documentation_gap_audit": {
+   "headline": "The documentation-gap audit - product #1 of the v31 ranking - executed for the first time on the full claim set.",
+   "linked_claims_measured": 1043147,
+   "avg_lines_per_claim": 13.97,
+   "line_level": {
+    "lines_total": 41859490,
+    "lines_without_principal_diagnosis": 20326114,
+    "pct_lines_without_principal_diagnosis": 48.56,
+    "lines_with_drg_but_no_diagnosis": 949350,
+    "lines_with_pharmacy_code_but_no_diagnosis": 9091839,
+    "lines_with_cpt_but_no_diagnosis": 11875601,
+    "lines_with_drg_but_no_cpt": 3842264,
+    "lines_without_age": 5652944,
+    "lines_without_encounter_type": 0,
+    "cost_on_lines_without_principal_diagnosis": 6310164167,
+    "price_on_lines_without_principal_diagnosis": 3032400911
+   },
+   "claim_level": {
+    "claims_with_no_diagnosis_on_any_line": 379699,
+    "pct_claims_with_no_diagnosis": 36.4,
+    "cost_of_claims_with_no_diagnosis": 1626076636,
+    "price_of_claims_with_no_diagnosis": 614503859,
+    "claims_with_pharmacy_items_but_no_diagnosis": 293155,
+    "cost_of_pharmacy_claims_with_no_diagnosis": 1136517901,
+    "claims_with_drg_but_no_diagnosis": 25185,
+    "cost_of_claims_with_drg_but_no_diagnosis": 57551761,
+    "claims_with_no_cpt_at_all": 240976,
+    "pct_claims_with_no_cpt": 23.1,
+    "cost_of_claims_with_no_cpt": 899082377,
+    "claims_with_drg_but_no_cpt": 1216,
+    "cost_of_claims_with_drg_but_no_cpt": 1589309
+   },
+   "why_it_matters": "36.4% of claims (379,699, $1.63B of cost) carry no coded diagnosis anywhere on the claim, and 23.1% carry no procedure code. The DRG-without-diagnosis subset (25,185 claims, $57.6M) is the hard case: a DRG is derived from diagnoses, so those claims are internally inconsistent and are individually reviewable. That is a sellable CDI worklist with a denominator, and it is now priced."
+  },
+  "F4_los_not_reconstructable": {
+   "headline": "Length of stay is not reconstructable: 99.8% of claims have no admit date. The v31 kill criterion for the LOS product is met.",
+   "charge_lines_with_admit_date": 1447842,
+   "pct_lines_with_admit_date": 3.46,
+   "charge_lines_with_discharge_date": 41132160,
+   "pct_lines_with_discharge_date": 98.26,
+   "claims_without_any_admit_date": 1041400,
+   "claims_without_any_discharge_date": 33,
+   "why_it_matters": "v31 ranked 'LOS and resource-intensity outliers' as product #2 with the stated kill criterion 'the dates cannot be rebuilt'. They cannot be rebuilt from this spine: 1,041,400 of 1,043,147 claims have no admit date while 1,041,114 have a discharge date. Product #2 should be closed, not scheduled; product #1 (documentation gap) and product #3 (readmission, now unblocked by F1) are the live ones."
+  },
+  "F5_denial_economics": {
+   "headline": "The denial mass splits cleanly into a recovered half and a hard-denial half, and the hard half is priced.",
+   "adjudicated_claims": 6120331,
+   "claims_with_any_denied_amount": 1262816,
+   "pct_claims_denied": 20.63,
+   "total_denied_amount": 1054004613,
+   "total_paid_amount": 11236716363,
+   "distinct_status_labels": 356,
+   "hard_denied_claims": 351257,
+   "hard_denied_amount": 549162822,
+   "hard_denied_paid_amount": -1488624,
+   "recovered_family_claims": 919170,
+   "recovered_family_denied_amount": 519063846,
+   "recovered_family_paid_amount": 4012392773,
+   "trajectory_spine": {
+    "claims": 5362897,
+    "ever_denied": 1233972,
+    "pct_ever_denied": 23.01,
+    "ever_denied_and_ever_paid": 982788,
+    "pct_denied_that_also_paid": 79.64,
+    "claims_with_history_spanning_over_365_days": 3358538,
+    "pct_claims_with_history_over_1y": 62.63,
+    "avg_span_days": 873.1,
+    "first_seen": "2020-02-29",
+    "last_seen": "2026-07-27"
+   },
+   "why_it_matters": "79.6% of ever-denied claims eventually got paid, so denial is a workflow, not a loss: the Nimbir denominator is the 351,257 claims that never recovered ($549M). 62.6% of claims carry a history spanning more than a year (average 873 days), which means the adjudication spine - not the charge-line table - is the object a revenue-cycle model should be trained on."
+  },
+  "F6_hard_denial_families": {
+   "headline": "Twenty denial families, each with a different fix. Three of them are process failures Nimbir can attack directly.",
+   "families": [
+    {
+     "family": "Denied - service is not clinically indicated based on good clinical practice",
+     "claims": 51254,
+     "denied_amount": 91699316,
+     "paid_amount": -17758
+    },
+    {
+     "family": "Denied - submission not compliant with contractual agreement",
+     "claims": 13760,
+     "denied_amount": 70100325,
+     "paid_amount": -42874
+    },
+    {
+     "family": "Denied - Prior approval is required and was not obtained",
+     "claims": 28636,
+     "denied_amount": 61287806,
+     "paid_amount": -3169
+    },
+    {
+     "family": "Denied - Incorrect billing regime",
+     "claims": 46050,
+     "denied_amount": 49198439,
+     "paid_amount": 0
+    },
+    {
+     "family": "Denied - Time limit for submission has expired",
+     "claims": 14232,
+     "denied_amount": 36424530,
+     "paid_amount": 0
+    },
+    {
+     "family": "Denied - Appeal procedures not followed or time limits not met",
+     "claims": 19013,
+     "denied_amount": 34964029,
+     "paid_amount": -14781
+    },
+    {
+     "family": "Denied - Patient is not a covered member",
+     "claims": 36303,
+     "denied_amount": 34617991,
+     "paid_amount": 0
+    },
+    {
+     "family": "Denied",
+     "claims": 34932,
+     "denied_amount": 33702137,
+     "paid_amount": -791288
+    },
+    {
+     "family": "Denied - Diagnosis(es) is (are) not covered",
+     "claims": 22693,
+     "denied_amount": 19668557,
+     "paid_amount": 0
+    },
+    {
+     "family": "Denied - services requested/performed prior to the effective date of coverage",
+     "claims": 4844,
+     "denied_amount": 15804960,
+     "paid_amount": 0
+    },
+    {
+     "family": "Denied - Activity/diagnosis inconsistent with clinician specialty",
+     "claims": 6702,
+     "denied_amount": 10524318,
+     "paid_amount": 0
+    },
+    {
+     "family": "Denied - PriorAuthorizationNumber is invalid",
+     "claims": 2816,
+     "denied_amount": 9739172,
+     "paid_amount": 0
+    },
+    {
+     "family": "Denied - services requested/performed after the last date of coverage",
+     "claims": 2357,
+     "denied_amount": 9056503,
+     "paid_amount": -43
+    },
+    {
+     "family": "Denied - Correction take-back",
+     "claims": 1626,
+     "denied_amount": 7142941,
+     "paid_amount": -391962
+    },
+    {
+     "family": "Denied - Calculation discrepancy",
+     "claims": 2044,
+     "denied_amount": 6370784,
+     "paid_amount": -61305
+    },
+    {
+     "family": "Denied - Encounter type inconsistent with service(s) / diagnosis",
+     "claims": 1778,
+     "denied_amount": 5974035,
+     "paid_amount": 0
+    },
+    {
+     "family": "Denied - Post-audit take-back",
+     "claims": 16967,
+     "denied_amount": 5244848,
+     "paid_amount": -150122
+    },
+    {
+     "family": "Denied - Annual limit/sublimit amount exceeded",
+     "claims": 2511,
+     "denied_amount": 4130682,
+     "paid_amount": 0
+    },
+    {
+     "family": "Denied - Claim information is inconsistent with pre-certified/authorised scope",
+     "claims": 2324,
+     "denied_amount": 3270823,
+     "paid_amount": -174
+    }
+   ],
+   "process_failure_families": {
+    "prior_approval_not_obtained": {
+     "claims": 28636,
+     "denied_amount": 61287806
+    },
+    "time_limit_for_submission_expired": {
+     "claims": 14232,
+     "denied_amount": 36424530
+    },
+    "appeal_procedures_not_followed": {
+     "claims": 19013,
+     "denied_amount": 34964029
+    },
+    "prior_authorization_number_invalid": {
+     "claims": 2816,
+     "denied_amount": 9739172
+    }
+   },
+   "why_it_matters": "$142.4M of the hard-denial money sits in four pure process families (prior approval, submission time limit, appeal procedure, invalid authorization number) where the fix is a checklist or a clock, not a clinical appeal. 'Denied - Incorrect billing regime' ($49.2M, 46,050 claims) is the largest purely administrative family of all."
+  },
+  "F7_mining_coverage_of_the_corpus": {
+   "headline": "The corpus is half mined, the mining stalled 27 days ago, and the semantic (Nimbir) layer has touched 0.58% of it.",
+   "coverage_index_snapshot": "2026-12-01 (canonical coverage.sqlite, copied read-only)",
+   "inventory_files": 1449088,
+   "mined_files": 757966,
+   "pct_files_mined": 52.31,
+   "inventory_bytes": 1925095790665,
+   "mined_bytes": 1009252584654,
+   "pct_bytes_mined": 52.43,
+   "backlog_files": 691122,
+   "backlog_bytes": 915843206011,
+   "by_class": [
+    {
+     "classification": "shafafiya_xml",
+     "files": 1081853,
+     "mined": 485671,
+     "pct": 44.89,
+     "backlog_files": 596182
+    },
+    {
+     "classification": "document_text",
+     "files": 233038,
+     "mined": 169639,
+     "pct": 72.79,
+     "backlog_files": 63399
+    },
+    {
+     "classification": "structured_rows",
+     "files": 104744,
+     "mined": 87465,
+     "pct": 83.5,
+     "backlog_files": 17279
+    },
+    {
+     "classification": "oll_local_triage",
+     "files": 23747,
+     "mined": 11287,
+     "pct": 47.53,
+     "backlog_files": 12460
+    },
+    {
+     "classification": "sibling_owned",
+     "files": 3261,
+     "mined": 2711,
+     "pct": 83.13,
+     "backlog_files": 550
+    },
+    {
+     "classification": "facet_pending",
+     "files": 1235,
+     "mined": 797,
+     "pct": 64.53,
+     "backlog_files": 438
+    },
+    {
+     "classification": "image_ocr",
+     "files": 1200,
+     "mined": 396,
+     "pct": 33.0,
+     "backlog_files": 804
+    },
+    {
+     "classification": "media_extract",
+     "files": 10,
+     "mined": 0,
+     "pct": 0.0,
+     "backlog_files": 10
+    }
+   ],
+   "coverage_runs": {
+    "total_runs": 16,
+    "first_run": "2026-10-13T17:55:19.053231",
+    "last_run": "2026-11-04T06:42:42.503071",
+    "last_run_mined_files": 728258,
+    "stall_days_at_snapshot": 27
+   },
+   "mining_lanes": {
+    "shafafiya": 476279,
+    "doc_text": 174776,
+    "recall_content": 98537,
+    "oll/qwen2.5:7b-instruct@aule": 8374
+   },
+   "semantic_layer": {
+    "llm_mined_files": 8374,
+    "pct_of_inventory_semantically_mined": 0.58,
+    "knowledge_store_docs": 8374,
+    "census": {
+     "docs_with_any_candidate": 3065,
+     "pct_docs_with_any_candidate": 36.6,
+     "docs_with_payer_rules": 548,
+     "docs_with_denial_patterns": 162,
+     "docs_with_cpt_maps": 2814,
+     "total_candidates": {
+      "payer_rules": 632,
+      "denial_patterns": 352,
+      "cpt_maps": 6308
+     }
+    },
+    "mined_at_window": {
+     "first": "2026-10-13T19:14:54",
+     "last": "2026-12-01T11:29:56"
+    }
+   },
+   "spine_files_mined": {
+    "spine_source_files": 1578,
+    "mined": 1541,
+    "unmined": 37,
+    "pct_mined": 96.55,
+    "spine_bytes": 24608365902,
+    "unmined_bytes": 848365786
+   },
+   "facet_mining": {
+    "facet_progress_rows": 527605,
+    "rcm_billing_denials": {
+     "files": 81963,
+     "facts": 99381
+    },
+    "contracts_payers_pricing": {
+     "files": 99851,
+     "facts": 121283
+    },
+    "templates_forms": {
+     "files": 41495,
+     "facts": 87128
+    },
+    "policies_sops": {
+     "files": 40222,
+     "facts": 84119
+    },
+    "general": {
+     "files": 131274,
+     "facts": 100754
+    },
+    "finance": {
+     "files": 61389,
+     "facts": 23388
+    },
+    "systems_process": {
+     "files": 28833,
+     "facts": 46396
+    },
+    "staff_productivity": {
+     "files": 17227,
+     "facts": 43747
+    },
+    "correspondence_decisions": {
+     "files": 12832,
+     "facts": 25662
+    }
+   },
+   "observed_throughput_files_per_day": 33819,
+   "projected_days_to_clear_backlog_at_that_rate": 20.4,
+   "why_it_matters": "The founder's instinct that there is 'more to nimbir and 42M records' is literally correct: the semantic pass has covered 0.58% of a 1.45M-file corpus (8,374 files), it has produced 632 payer rules, 352 denial patterns and 6,308 CPT mappings in total, and the coverage rail that owns the remaining 691,122 files (915.8 GB) has not logged a run since 2026-11-04.",
+   "rail_status": {
+    "nimbir_coverage_mine_rail": {
+     "last_run": "2026-11-04T06:42:42",
+     "days_since_last_run_at_snapshot": 27,
+     "note": "The coverage rail has logged no run since 2026-11-04; the semantic LLM lane kept producing knowledge-store docs until 2026-12-01, but only over 8,374 files in total."
+    },
+    "semantic_lane_last_output": "2026-12-01T11:29:56"
+   }
+  },
+  "F8_time_axis_trap": {
+   "headline": "The charge-line time axis is not usable as-is: it is single-year-concentrated and 9 months stale relative to the adjudication spine.",
+   "service_date_by_year": {
+    "2020": 48,
+    "2021": 42,
+    "2022": 4846993,
+    "2023": 1914785,
+    "2024": 31953386,
+    "2025": 3141036
+   },
+   "pct_lines_with_2024_service_date": 76.34,
+   "report_date": {
+    "min": "2022-03-10",
+    "max": "2025-10-23",
+    "distinct_dates": 447,
+    "nonnull_rows": 41859490,
+    "rows_with_report_date_2026": 0
+   },
+   "adjudication_spine_last_seen": "2026-07-27",
+   "months_between_last_charge_line_report_date_and_last_adjudication": 9,
+   "why_it_matters": "Any readmission, trend or 'recent behaviour' model built on bench_charge_lines.service_date would learn 76% of its signal from a single year, and any model built on report_date would be blind to the last nine months of adjudication. Both axes have to come from claim_trajectories/claim_trajectory_summary (first 2020-02-29, last 2026-07-27, average span 873 days). This trap is the cheapest thing in this artifact to avoid and the most expensive to discover late."
+  }
+ },
+ "answers_the_founder": [
+  "There is more to nimbir: the semantic pass has covered 0.58% of a 1.45M-file corpus and stalled on 2026-11-04, while the mechanical pass is at 52.3%.",
+  "There is more to the 42M records: 65.2% of the lines and 64.9% of the cost are not even claim-linked, and 36.4% of claims carry no coded diagnosis anywhere.",
+  "The next layer is now measurable, not hypothetical: 279,304 linkable patients, 379,699 diagnosis-free claims, 351,257 hard denials worth $549M, and 20 denial families each with a different fix."
+ ]
+}

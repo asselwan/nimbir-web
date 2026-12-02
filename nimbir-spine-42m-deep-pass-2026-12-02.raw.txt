@@ -1,0 +1,452 @@
+# nimbir-spine-42m-deep-pass-2026-12-02.raw.txt
+# Raw stdout of the read-only aggregate queries behind the .md/.json findings.
+# Run on aule 2026-12-01/02 against the serving claims spine and a read-only copy of the coverage index.
+
+########## s2_out ##########
+Timing is on.
+SET
+Time: 6.482 ms
+SET
+Time: 10.329 ms
+SET
+Time: 8.741 ms
+=== Q1 patient continuity (279k mrn groups) ===
+psql:/mnt/nomoi-work/wt/pool/wt-missed-8d1c01340b58b7d7ee37/analysis/s2_continuity_and_gaps.sql:20: ERROR:  cannot cast type interval to integer
+LINE 12: ...*) AS lines, (max(service_date)-min(service_date))::int AS s...
+                                                              ^
+Time: 11.837 ms
+=== Q2 line-level documentation gap (single pass) ===
+  lines   | line_no_principal_dx | pct_no_principal_dx | line_drg_no_dx | line_pharm_no_dx | line_cpt_no_dx | line_secondary_only | line_drg_no_cpt | line_no_age | line_no_enc_type | line_no_admit_date | line_no_discharge_date | cost_on_undx_lines | price_on_undx_lines | total_cost  | total_price 
+----------+----------------------+---------------------+----------------+------------------+----------------+---------------------+-----------------+-------------+------------------+--------------------+------------------------+--------------------+---------------------+-------------+-------------
+ 41859490 |             20326114 |               48.56 |         949350 |          9091839 |       11875601 |                1539 |         3842264 |     5652944 |                0 |           40411648 |                 727330 |         6310164167 |          3032400911 | 10907225717 |  7512045182
+
+Time: 63156.055 ms (01:03.156)
+=== Q3 claim-link coverage: linked vs unlinked lines ===
+
+########## s3a3_out ##########
+Timing is on.
+SET
+Time: 13.631 ms
+SET
+Time: 9.142 ms
+SET
+Time: 9.124 ms
+=== A1 linked vs unlinked totals ===
+ unlinked |  lines   |    cost    |   price    | no_dx_lines 
+----------+----------+------------+------------+-------------
+ f        | 14569404 | 3829636372 | 2775599183 |     4436604
+ t        | 27290086 | 7077589345 | 4736446000 |    15889510
+
+Time: 45302.379 ms (00:45.302)
+=== A2 unlinked by fin_class ===
+     fin_class     |  lines   |    cost    |   price    
+-------------------+----------+------------+------------
+ Daman Thiqa       | 17166044 | 4637972931 | 3057860018
+ MANDATE 2         |  3373793 |  444634096 |  435041075
+ Daman Basic       |  2591282 |  484886034 |  455155427
+ Daman Enhanced    |  1436984 |  358053714 |  275276283
+ Self pay Packages |   492921 |   84161657 |   82101896
+ MANDATE 1         |   388936 |  577082359 |  123839656
+ MANDATE 7         |   382164 |  166966376 |   73391330
+ MANDATE 5         |   351219 |  113313381 |   81979828
+ MANDATE 8         |   260843 |   41773751 |   37956778
+ Self Pay          |   223170 |   24756260 |   14819011
+ MANDATE 3         |   115905 |   17308803 |   12586826
+ GOP Insurance     |    81203 |   13626349 |   12804359
+
+Time: 47406.191 ms (00:47.406)
+=== A3 unlinked by service year ===
+     yr     |  lines   |    cost    |   price    
+------------+----------+------------+------------
+ 2020-01-01 |       48 |       2301 |       2301
+ 2021-01-01 |       33 |       9188 |       9188
+ 2022-01-01 |  3241979 |  815729819 |  663803641
+ 2023-01-01 |  1386043 |  383415052 |  252501352
+ 2024-01-01 | 20696383 | 5435318389 | 3389463367
+ 2025-01-01 |  1963414 |  443114596 |  430666152
+            |     2186 |            |           
+
+Time: 42166.249 ms (00:42.166)
+=== A5 patient report_date span ===
+ patients | pat_multi_year | pat_3plus_year |  earliest  |   latest   
+----------+----------------+----------------+------------+------------
+   279304 |          81237 |          23677 | 2022-03-10 | 2025-10-23
+
+Time: 78824.600 ms (01:18.825)
+Timing is on.
+SET
+Time: 12.388 ms
+SET
+Time: 8.613 ms
+SET
+Time: 8.725 ms
+=== A4 claims per patient (exact distinct pairs) ===
+ claims_per_patient | patients 
+--------------------+----------
+                  1 |    82324
+                  2 |    41537
+                  3 |    20940
+                  4 |    13177
+                  5 |     9128
+                  6 |     6686
+                  7 |     5200
+                  8 |     4229
+                  9 |     3363
+                 10 |     2767
+                 11 |     2329
+                 12 |     2010
+                 13 |     1606
+                 14 |     1543
+                 15 |     1295
+                 16 |     1176
+                 17 |      998
+                 18 |      845
+                 19 |      747
+                 20 |      670
+                 21 |      658
+                 22 |      599
+                 23 |      535
+                 24 |      485
+                 25 |      427
+                 26 |      381
+                 27 |      356
+                 28 |      348
+                 29 |      299
+                 30 |      272
+                 31 |      282
+                 32 |      247
+                 33 |      240
+                 34 |      201
+                 35 |      229
+                 36 |      193
+                 37 |      186
+                 38 |      178
+                 39 |      152
+                 40 |      146
+                 41 |      133
+                 42 |      119
+                 43 |      116
+                 44 |      116
+                 45 |      109
+                 46 |       88
+                 47 |       90
+                 48 |       81
+                 49 |       81
+                 50 |       75
+                 51 |       86
+                 52 |       69
+                 53 |       65
+                 54 |       64
+                 55 |       48
+                 56 |       63
+                 57 |       49
+                 58 |       50
+                 59 |       48
+                 60 |       53
+                 61 |       59
+                 62 |       50
+                 63 |       42
+                 64 |       51
+                 65 |       37
+                 66 |       27
+                 67 |       43
+                 68 |       40
+                 69 |       31
+                 70 |       36
+                 71 |       17
+                 72 |       30
+                 73 |       27
+                 74 |       26
+                 75 |       26
+                 76 |       21
+                 77 |       26
+                 78 |       23
+                 79 |       31
+                 80 |       21
+                 81 |       23
+                 82 |       21
+                 83 |       13
+                 84 |       15
+                 85 |       19
+                 86 |       12
+                 87 |       13
+                 88 |       16
+                 89 |       16
+                 90 |       13
+                 91 |       14
+                 92 |       11
+                 93 |        8
+                 94 |        6
+                 95 |       13
+                 96 |        6
+                 97 |       10
+                 98 |        9
+                 99 |       15
+                100 |       13
+                101 |       16
+                102 |       11
+                103 |        5
+                104 |        3
+                105 |       11
+                106 |        4
+                107 |        5
+                108 |        3
+                109 |        6
+                110 |        3
+                111 |        8
+                112 |        5
+                113 |        4
+                114 |        5
+                115 |        4
+                116 |        5
+                117 |        3
+                118 |        5
+                119 |        6
+                120 |        4
+                121 |        2
+                122 |        2
+                123 |        5
+                124 |        2
+                125 |        3
+                126 |        5
+                127 |        3
+                128 |        2
+                129 |        1
+                130 |        2
+                131 |        2
+                132 |        2
+                133 |        5
+                134 |        5
+                135 |        3
+                136 |        1
+                137 |        4
+                138 |        2
+                139 |        2
+                140 |        2
+                142 |        2
+                143 |        2
+                144 |        1
+                147 |        1
+                148 |        1
+                149 |        1
+                150 |        2
+                152 |        3
+                153 |        2
+                154 |        1
+                157 |        1
+                158 |        3
+                160 |        1
+                162 |        1
+                164 |        2
+                165 |        2
+                168 |        1
+                170 |        2
+                172 |        2
+                174 |        2
+                175 |        2
+                177 |        1
+                178 |        1
+                179 |        1
+                180 |        1
+                181 |        1
+                184 |        1
+                185 |        1
+                187 |        2
+                189 |        1
+                190 |        1
+                191 |        1
+                195 |        1
+                200 |        1
+                203 |        1
+                207 |        1
+                208 |        1
+                210 |        1
+                211 |        1
+                214 |        2
+                216 |        1
+                227 |        1
+                235 |        1
+                244 |        1
+                307 |        1
+                337 |        1
+
+Time: 265792.545 ms (04:25.793)
+
+########## s3b_out ##########
+Timing is on.
+SET
+Time: 9.095 ms
+SET
+Time: 7.876 ms
+=== B2 denial families (latest status per claim) ===
+                                 family                                 | claims | denied_claims | paid_claims | denied_amt |  paid_amt  
+------------------------------------------------------------------------+--------+---------------+-------------+------------+------------
+ Partially Paid/Denied                                                  | 524616 |        524616 |      524616 |  332213980 | 1082126690
+ Partially Paid/Denied                                                  | 394554 |        394554 |      394554 |  186849866 | 2930266082
+ Denied — service is not clinically indicated based on good clinical p  |  41130 |         41130 |           0 |   70885236 |     -15617
+ Denied — Prior approval is required and was not obtained               |  23567 |         23567 |           0 |   47502467 |      -3169
+ Denied — submission not compliant with contractual agreement between   |   4538 |          4538 |           0 |   35330775 |          0
+ Denied — submission not compliant with contractual agreement between   |   9222 |          9222 |           0 |   34769550 |     -42874
+ Denied — Appeal procedures not followed or time limits not met         |  18691 |         18691 |           0 |   34602779 |     -14512
+ Denied — Incorrect billing regime                                      |  15176 |         15176 |           0 |   25391000 |          0
+ Denied — Time limit for submission has expired                         |   2961 |          2961 |           0 |   25022509 |          0
+ Denied — Incorrect billing regime                                      |  30874 |         30874 |           0 |   23807439 |          0
+ Denied — Patient is not a covered member                               |  29710 |         29710 |           0 |   22552891 |          0
+ Denied — service is not clinically indicated based on good clinical p  |  10124 |         10124 |           0 |   20814080 |      -2142
+ Denied                                                                 |  29212 |         29212 |           0 |   19266348 |     -18926
+ Denied                                                                 |   5720 |          5720 |           0 |   14435790 |    -772362
+ Denied — Prior approval is required and was not obtained               |   5069 |          5069 |           0 |   13785339 |          0
+ Denied — Patient is not a covered member                               |   6593 |          6593 |           0 |   12065100 |          0
+ Denied — Time limit for submission has expired                         |  11271 |         11271 |           0 |   11402021 |          0
+ Denied — Diagnosis(es) is (are) not covered                            |  13161 |         13161 |           0 |   10990491 |          0
+ Denied — services requested/performed prior to the effective date of   |   3153 |          3153 |           0 |   10192134 |          0
+ Denied — Diagnosis(es) is (are) not covered                            |   9532 |          9532 |           0 |    8678066 |          0
+ Denied — Activity/diagnosis inconsistent with clinician specialty      |   4034 |          4034 |           0 |    7204749 |          0
+ Denied — PriorAuthorizationNumber is invalid                           |   1952 |          1952 |           0 |    6181078 |          0
+ Denied — Correction take-back                                          |   1500 |          1500 |           0 |    5731871 |    -352395
+ Denied — services requested/performed after the last date of coverage  |   1055 |          1055 |           0 |    5720425 |          0
+ Denied — services requested/performed prior to the effective date of   |   1691 |          1691 |           0 |    5612826 |          0
+
+Time: 1560.444 ms (00:01.560)
+=== B3 claim trajectory summary ===
+ claims  | ever_denied | denied_then_paid | pct_denied_also_paid | first_seen | last_seen  | claims_span_gt_1y | avg_span_days 
+---------+-------------+------------------+----------------------+------------+------------+-------------------+---------------
+ 5362897 |     1233972 |           982788 |                79.64 | 2020-02-29 | 2026-07-27 |           3358538 |         873.1
+
+Time: 60623.188 ms (01:00.623)
+=== B4 charge-line claim_ids joined to trajectory spine ===
+ claims_in_trajectory | cl_claims_matched 
+----------------------+-------------------
+               938943 |            938943
+
+Time: 12543.061 ms (00:12.543)
+
+########## s3c_out ##########
+Timing is on.
+SET
+Time: 11.742 ms
+SET
+Time: 9.191 ms
+SET
+Time: 9.926 ms
+=== B1 claim-level documentation gap (linked claims) ===
+ claims  | avg_lines_per_claim | c_no_dx_anywhere | cost_no_dx_claims | price_no_dx_claims | c_pharm_no_dx | cost_pharm_no_dx | c_drg_no_dx | cost_drg_no_dx | c_no_cpt | cost_no_cpt  | c_drg_no_cpt | cost_drg_no_cpt | c_no_admit_date | c_no_discharge_date 
+---------+---------------------+------------------+-------------------+--------------------+---------------+------------------+-------------+----------------+----------+--------------+--------------+-----------------+-----------------+---------------------
+ 1043147 |               13.97 |           379699 |     1626076635.64 |       614503858.97 |        293155 |    1136517901.12 |       25185 |    57551760.71 |   240976 | 899082376.50 |         1216 |      1589308.70 |         1041400 |                  33
+
+Time: 89651.603 ms (01:29.652)
+
+########## s3e_out ##########
+Timing is on.
+SET
+Time: 8.461 ms
+=== B5 clean denial families ===
+                                family                                 | claims | hard_denied_claims | paid_claims | denied_amt |  paid_amt  
+-----------------------------------------------------------------------+--------+--------------------+-------------+------------+------------
+ Partially Paid/Denied                                                 | 919170 |                  0 |           0 |  519063846 | 4012392773
+ Denied — service is not clinically indicated based on good clinical p |  51254 |              51254 |           0 |   91699316 |     -17758
+ Denied — submission not compliant with contractual agreement between  |  13760 |              13760 |           0 |   70100325 |     -42874
+ Denied — Prior approval is required and was not obtained              |  28636 |              28636 |           0 |   61287806 |      -3169
+ Denied — Incorrect billing regime                                     |  46050 |              46050 |           0 |   49198439 |          0
+ Denied — Time limit for submission has expired                        |  14232 |              14232 |           0 |   36424530 |          0
+ Denied — Appeal procedures not followed or time limits not met        |  19013 |              19013 |           0 |   34964029 |     -14781
+ Denied — Patient is not a covered member                              |  36303 |              36303 |           0 |   34617991 |          0
+ Denied                                                                |  34932 |              34932 |           0 |   33702137 |    -791288
+ Denied — Diagnosis(es) is (are) not covered                           |  22693 |              22693 |           0 |   19668557 |          0
+ Denied — services requested/performed prior to the effective date of  |   4844 |               4844 |           0 |   15804960 |          0
+ Denied — Activity/diagnosis inconsistent with clinician specialty     |   6702 |               6702 |           0 |   10524318 |          0
+ Denied — PriorAuthorizationNumber is invalid                          |   2816 |               2816 |           0 |    9739172 |          0
+ Denied — services requested/performed after the last date of coverage |   2357 |               2357 |           0 |    9056503 |        -43
+ Denied — Correction take-back                                         |   1626 |               1626 |           0 |    7142941 |    -391962
+ Denied — Calculation discrepancy                                      |   2044 |               2044 |           0 |    6370784 |     -61305
+ Denied — Encounter type inconsistent with service(s) / diagnosis      |   1778 |               1778 |           0 |    5974035 |          0
+ Denied — Post-audit take-back                                         |  16967 |              16967 |           0 |    5244848 |    -150122
+ Denied — Annual limit/sublimit amount exceeded                        |   2511 |               2511 |           0 |    4130682 |          0
+ Denied — Claim information is inconsistent with pre-certified/authori |   2324 |               2324 |           0 |    3270823 |       -174
+
+Time: 2969.852 ms (00:02.970)
+=== B6 family totals: hard vs recovered ===
+ claims  | hard_denied_claims | hard_denied_amt | hard_paid_amt | other_claims | other_denied_amt | other_paid_amt 
+---------+--------------------+-----------------+---------------+--------------+------------------+----------------
+ 6120331 |             351257 |       549162822 |      -1488624 |      5769074 |        504841791 |    11238204986
+
+Time: 12831.484 ms (00:12.831)
+
+########## coverage_summary ##########
+inventory_files=1449088 mined_files=757966 pct_mined=52.31
+total_bytes=1925095790665 mined_bytes=1009252584654 pct_bytes_mined=52.43
+backlog_bytes= 915843206011 backlog_files= 691122
+
+per class pct mined:
+  shafafiya_xml      files= 1081853 mined=  485671 pct=44.89 bytes=     6177087909 mined_bytes=     3317819829
+  document_text      files=  233038 mined=  169639 pct=72.79 bytes=   164816568003 mined_bytes=   113216894996
+  structured_rows    files=  104744 mined=   87465 pct=83.50 bytes=  1670548584871 mined_bytes=   872905040239
+  oll_local_triage   files=   23747 mined=   11287 pct=47.53 bytes=    70222718410 mined_bytes=    14237931269
+  sibling_owned      files=    3261 mined=    2711 pct=83.13 bytes=     6634099157 mined_bytes=     3201263855
+  facet_pending      files=    1235 mined=     797 pct=64.53 bytes=     3686909104 mined_bytes=     2081592301
+  image_ocr          files=    1200 mined=     396 pct=33.00 bytes=      912106237 mined_bytes=      292042165
+  media_extract      files=      10 mined=       0 pct= 0.00 bytes=     2097716974 mined_bytes=              0
+
+coverage_runs (first/last 3):
+   ('2026-10-13T17:55:19.053231', 606719, 0, 964791395480, 0, 0, 'nimbir-coverage-mine')
+   ('2026-10-30T17:58:48.998789', 1423613, 717371, 1850459998585, 919297490355, 0, 'nimbir-coverage-mine')
+   ('2026-10-30T20:58:13.922061+00:00', 1423616, 717391, 1850460960746, 919362142976, 25000, 'admit')
+   ('2026-11-04T06:42:42.503071', 1433185, 728258, 1862800442472, 938372361675, 0, 'nimbir-coverage-mine')
+   ('2026-11-04T02:11:00.907011', 1433177, 728258, 1862755545527, 938372361675, 0, 'nimbir-coverage-mine')
+   ('2026-11-03T21:33:16.435028', 1433105, 728201, 1862490897382, 938347869506, 0, 'nimbir-coverage-mine')
+  total runs: 16
+
+facet_progress by facet:
+  contracts_payers_pricing         mined              files=  99851 facts=121283
+  contracts_payers_pricing         retryable_error    files=     49 facts=0
+  correspondence_decisions         mined              files=  12832 facts=25662
+  correspondence_decisions         retryable_error    files=      4 facts=0
+  finance                          mined              files=  61389 facts=23388
+  finance                          retryable_error    files=     24 facts=0
+  general                          mined              files= 131274 facts=100754
+  general                          retryable_error    files=     57 facts=0
+  kpis_dashboards                  mined              files=   2382 facts=1091
+  org_structure                    mined              files=    217 facts=321
+  org_structure                    retryable_error    files=      1 facts=0
+  policies_sops                    mined              files=  40222 facts=84119
+  policies_sops                    retryable_error    files=     22 facts=0
+  rcm_billing_denials              mined              files=  81963 facts=99381
+  rcm_billing_denials              retryable_error    files=     23 facts=0
+  staff_productivity               mined              files=  17227 facts=43747
+  staff_productivity               retryable_error    files=      2 facts=0
+  staffing_rosters                 mined              files=   3970 facts=4923
+  systems_process                  mined              files=  28833 facts=46396
+  systems_process                  retryable_error    files=     18 facts=0
+  templates_forms                  mined              files=  41495 facts=87128
+  templates_forms                  retryable_error    files=     13 facts=0
+  training                         mined              files=   5736 facts=7770
+  training                         retryable_error    files=      1 facts=0
+
+########## kb_yield.json (census of the Nimbir knowledge store) ##########
+{
+ "kb_files": 8374,
+ "classification": {
+  "shafafiya_xml": 7783,
+  "oll_local_triage": 56,
+  "structured_rows": 322,
+  "document_text": 209,
+  "image_ocr": 3,
+  "?": 1
+ },
+ "lanes": {
+  "oll/qwen2.5:7b-instruct@aule": 8374
+ },
+ "docs_with_any_candidate": 3065,
+ "pct_docs_with_any_candidate": 36.6,
+ "docs_with_payer_rules": 548,
+ "docs_with_denial_patterns": 162,
+ "docs_with_cpt_maps": 2814,
+ "total_candidates": {
+  "payer_rules": 632,
+  "denial_patterns": 352,
+  "cpt_maps": 6308
+ },
+ "mined_at_min": "2026-10-13T19:14:54.300580",
+ "mined_at_max": "2026-12-01T11:29:56.780355"
+}
+
