@@ -1,0 +1,165 @@
+{
+  "census": "nimbir-r16",
+  "title": "Nimbir census r16 — the 142,750 errored 2023 remittance files, dispositioned",
+  "ask_uid": "becaf6f2ded125b14e99",
+  "prompt_id": "prm_82deb90d-40a2-401d-b8d0-d12894a7a853",
+  "pool_job": "D-missed-becaf6f2ded125b14e99",
+  "measured_at_utc": "2026-12-02",
+  "measured_on_host": "aule",
+  "precheck": "nimbir-census-r16-precheck-2026-12-02.md",
+  "script_of_record": "scripts/nimbir-census-r16-2023-remittance-depth.sql",
+  "database": {
+    "instance": "Beelink relay instance, server address 10.0.1.35:5432",
+    "reached_from": "aule, read-only, via the standing 127.0.0.1:5433 tunnel (also :15433 local route)",
+    "database": "relay",
+    "role": "aule_recall_ro",
+    "mode": "read only, repeatable read, one transaction, explicit ROLLBACK",
+    "role_write_privileges": "none: has_table_privilege INSERT/UPDATE/DELETE = false on mine_queue, xml_files, ra_claims, cs_claims",
+    "settings": {
+      "statement_timeout": "45min",
+      "work_mem": "64MB",
+      "max_parallel_workers_per_gather": 0,
+      "temp_tablespaces": "nomoi_work (cluster default; the role has no CREATE on it, so it could not be set explicitly)",
+      "temp_file_limit": "not settable: superuser-only for this role"
+    },
+    "output_policy": "aggregates only; no claim ID, member ID, MRN, file path or name left the transaction"
+  },
+  "cohort_definition": "refinery.xml_files rows with root='Remittance.Advice' whose XML transaction date (DD/MM/YYYY) falls in 2023, joined to refinery.mine_queue by file_sha256 (unchanged from r9/r10)",
+  "baselines": {
+    "r9_r10_2023_cohort_error_files": 142750,
+    "r9_r10_2023_cohort_done_files": 51986,
+    "r9_r10_parsed_2023_remittance_files": 199403,
+    "r9_remittance_claims_month_median": 2475,
+    "r9_hole_floor_distinct_claims": 247,
+    "r9_named_hole_months": ["2023-07", "2023-08", "2023-09", "2023-10", "2023-11", "2024-04", "2024-05", "2024-06", "2024-07", "2024-08", "2024-09"],
+    "r11_missing_outcome_2023_01_to_06_pct": 72.39,
+    "r11_missing_outcome_2023_03_to_11_pct": 89.87
+  },
+  "measurements": {
+    "S0": {
+      "xml_files_rows": 727338,
+      "remittance_advice_files": 337872,
+      "ra_claim_rows": 767351,
+      "ra_distinct_claim_ids": 719743,
+      "cs_claim_rows": 389450,
+      "cs_distinct_claim_ids": 374338
+    },
+    "D1_cohort_by_queue_state": {
+      "done": {"distinct_files": 199107, "queue_rows": 696437},
+      "pending": {"distinct_files": 45, "queue_rows": 45},
+      "skipped": {"distinct_files": 83, "queue_rows": 83},
+      "error": {"distinct_files": 0, "queue_rows": 0}
+    },
+    "D1b_cohort_finished_day": {
+      "2026-09-23": 40221, "2026-09-24": 709, "2026-09-25": 17, "2026-09-26": 20,
+      "2026-10-02": 83, "2026-11-09": 62, "2026-11-18": 197693, "2026-11-28": 1202
+    },
+    "D1b_note": "2026-11-18 alone finished 197,693 distinct files across 654,251 queue rows: the cohort-wide retry.",
+    "D1c_cohort_by_attempts": {"1": 690898, "2": 4686, "3": 924, "5": 57},
+    "D2_parsed_2023_remittance_files": 203729,
+    "D2_parse_ok_files": 203729,
+    "D2_delta_vs_r9": 4326,
+    "D2_distinct_senders": 12,
+    "D2_declared_claim_rows": 242436,
+    "D2_files_by_tx_month_2023": {
+      "2023-01": 38615, "2023-02": 32213, "2023-03": 643, "2023-04": 45807,
+      "2023-05": 21673, "2023-06": 64704, "2023-07": 0, "2023-08": 0, "2023-09": 0,
+      "2023-10": 0, "2023-11": 0, "2023-12": 74
+    },
+    "D2_files_by_tx_month_2024": {
+      "2024-01": 32, "2024-02": 0, "2024-03": 47, "2024-04": 0, "2024-05": 1,
+      "2024-06": 0, "2024-07": 0, "2024-08": 0, "2024-09": 0, "2024-10": 17
+    },
+    "D3_remittance_claims_by_settlement_month": {
+      "2019-11": 1, "2019-12": 2, "2020-01": 16, "2020-02": 149, "2020-03": 306,
+      "2020-04": 116585, "2020-05": 11860, "2020-06": 10472, "2020-07": 22125,
+      "2020-08": 50652, "2020-09": 39297, "2020-10": 31728, "2020-11": 26036,
+      "2020-12": 31094, "2021-01": 9072, "2021-02": 5231, "2021-03": 12121,
+      "2021-04": 5911, "2021-05": 6074, "2021-06": 15847, "2021-07": 22283,
+      "2021-08": 14190, "2021-09": 20402, "2021-10": 13055, "2021-11": 9866,
+      "2021-12": 9550, "2022-01": 3591, "2022-02": 5377, "2022-03": 3644,
+      "2022-04": 5465, "2022-05": 4243, "2022-06": 3237, "2022-07": 2193,
+      "2022-08": 2830, "2022-09": 1294, "2022-10": 1551, "2022-11": 0,
+      "2023-01": 65714, "2023-02": 15683, "2023-03": 8711, "2023-04": 52890,
+      "2023-05": 27938, "2023-06": 67115, "2023-07": 0, "2023-08": 0, "2023-09": 0,
+      "2023-10": 0, "2023-11": 61, "2023-12": 2684, "2024-01": 1786,
+      "2024-02": 1325, "2024-03": 756, "2024-04": 0, "2024-05": 0, "2024-06": 0,
+      "2024-07": 0, "2024-08": 0, "2024-09": 0, "2024-10": 941, "2024-11": 1
+    },
+    "D3b_claims_by_2023_tx_month": {
+      "2023-01": 50181, "2023-02": 31367, "2023-03": 643, "2023-04": 58079,
+      "2023-05": 24520, "2023-06": 73480, "2023-12": 1974
+    },
+    "S1_cohort_files_by_sender": {
+      "D001": 165861, "D002": 15928, "A001": 15959, "A002": 563, "A023": 411,
+      "C002": 265, "C005": 62, "C001": 36, "A011": 7, "C010": 7, "A024": 6, "C019": 2
+    },
+    "D4_residual_mining_backlog": {
+      "definition": "refinery.mine_queue rows with ext='xml' and a file_sha256 that never reached refinery.xml_files",
+      "total_rows": 330000,
+      "by_state": {"pending": 329669, "error": 300, "skipped": 31},
+      "by_class": {"other_xml": 326653, "PROD_-MF5598_bundle": 2943, "NRML": 404},
+      "by_period_in_name": {"Sep": 1354, "May": 502, "Aug": 482, "Jul": 209, "Jun": 187, "Feb": 90, "Apr": 78, "Mar": 40, "Jan": 1, "no_period_in_name": 327057},
+      "hard_errors": {
+        "files": 300,
+        "enqueued": "2026-10-02",
+        "last_failed": {"2026-11-09": 291, "2026-10-03": 9},
+        "attempts": {"2": 291, "1": 9},
+        "note": "these 300 files are the whole remaining xml error state and are the set r9/r10 deferred as the 300-file missing-originals sample"
+      }
+    },
+    "C1_claim_level_depth_2023": {
+      "definition": "distinct claim IDs among refinery.cs_claims with a 2023 encounter start, and whether the same claim ID has a row in refinery.ra_claims",
+      "distinct_claims_2023": 129576,
+      "claims_with_remittance_row": 21347,
+      "coverage_pct": 16.47,
+      "by_submission_month": {
+        "2023-01": {"claims": 19725, "with_remittance_row": 7664},
+        "2023-02": {"claims": 39211, "with_remittance_row": 6195},
+        "2023-03": {"claims": 5633, "with_remittance_row": 2407},
+        "2023-04": {"claims": 7698, "with_remittance_row": 5055},
+        "2023-05": {"claims": 1426, "with_remittance_row": 3},
+        "2023-06": {"claims": 16495, "with_remittance_row": 17},
+        "2023-07": {"claims": 39388, "with_remittance_row": 6}
+      },
+      "windows": {
+        "2023-01..06": {"claims": 90188, "with_remittance_row": 21341, "missing_pct": 76.34, "r11_missing_pct": 72.39},
+        "2023-03..11": {"claims": 70640, "with_remittance_row": 7488, "missing_pct": 89.40, "r11_missing_pct": 89.87},
+        "2023-07..11": {"claims": 39388, "with_remittance_row": 6, "missing_pct": 99.98},
+        "2023-12": {"claims": 0, "with_remittance_row": 0}
+      }
+    },
+    "B0_the_42m_corpus": {
+      "relation": "public.bench_charge_lines (public schema of the same relay database)",
+      "planner_estimated_rows": 41862600,
+      "heap_size": "26 GB",
+      "total_size": "34 GB",
+      "readable_by_this_role": false,
+      "measured_boundary": "has_table_privilege('aule_recall_ro','public.bench_charge_lines','SELECT') = false; the B1/B2/B3 overlap statements returned permission denied",
+      "conclusion": "the founder's 42M is present and catalog-visible, but its rows are outside the read-only refinery role; r16 measures the XML-derived archive only"
+    }
+  },
+  "verdict": {
+    "hypothesis": "H2 — the 2023 remittance 'errored' state was a retryable mining-queue artifact and not record loss; by 2026-12-02 the 2023 remittance file record is complete except for measured, named hole months, and the residual unmined remainder of the 2023 cohort is bounded below 0.1%",
+    "outcome": "H2 SUPPORTED WITH NAMED HOLES",
+    "checks": {
+      "D1_error_files_now": {"value": 0, "required": 0, "pass": true},
+      "D2_parsed_2023_files": {"value": 203729, "required": ">= 199403", "pass": true},
+      "D4_cohort_not_done": {"value": "128 files (45 pending + 83 skipped) of 199235 = 0.064%", "required": "<= 0.1%", "pass": true},
+      "D3_hole_months_named": {"value": ["2022-11", "2023-07", "2023-08", "2023-09", "2023-10", "2023-11", "2024-04", "2024-05", "2024-06", "2024-07", "2024-08", "2024-09"], "pass": true}
+    },
+    "answer_to_the_142750": "the 142,750 errored 2023 remittance files of 2026-11-18 are gone from the error state: 199,107 distinct files of the cohort are done, 45 pending, 83 skipped, 0 in error. 197,693 of them finished on 2026-11-18 itself, and the parsed 2023 remittance archive grew from 199,403 to 203,729 files (+4,326).",
+    "what_is_still_missing": "file coverage is complete for 2023-01..06 and 2023-12 and empty for 2023-07..11 and for 2024-02/04/06/07/08/09; claim-level outcomes are missing for 83.53% of 2023-submitted claims, and for 99.98% of the claims submitted in the dark window 2023-07..11."
+  },
+  "next_step": {
+    "action": "re-admit mining for the 330,000 unparsed XML candidates (329,669 pending, 300 hard errors enqueued 2026-10-02) and re-run this script of record",
+    "why": "the 2023-07..11 and 2024-04..09 holes are mining-months, not parse failures: those months have zero parsed files, so nothing was ever mined for them",
+    "blocking_state": "a live governor admission pause existed on aule during this run: /home/ainur/Apps/.ainur/recall-mine-admission-pause.json, created 2026-12-01T21:45:07Z, expires 2026-12-02T02:45:07Z, reason 'RuntimeError'",
+    "verification": "re-run scripts/nimbir-census-r16-2023-remittance-depth.sql and compare D2_files_by_tx_month_2023 for 2023-07..11 and D4_residual_mining_backlog"
+  },
+  "provenance": {
+    "chain": "r9 -> r10 (H1 rejected) -> r11 (outcome coverage) -> r15 (42M located) -> r16 (this result)",
+    "precheck_commit": "the precheck and this script of record are committed before the result files",
+    "no_patient_data": "no patient-level row, MRN, claim ID or file name was emitted or committed"
+  }
+}
