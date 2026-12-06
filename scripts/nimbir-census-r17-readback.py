@@ -18,6 +18,7 @@ or printed. Only counts, byte volumes and unit states are.
 
 Usage:
   nimbir-census-r17-readback.py coverage   # library / mined-coverage census
+  nimbir-census-r17-readback.py mined      # just the mined landed-SHA count
   nimbir-census-r17-readback.py spine      # claims-spine row counts
   nimbir-census-r17-readback.py ops        # ops readback (mount, hold, disk, queue)
   nimbir-census-r17-readback.py all
@@ -104,6 +105,19 @@ def coverage():
             print(f"xml_files_rows={row[1]}")
 
 
+def mined():
+    """Print only the mined landed-SHA count, so a proof can assert on it directly."""
+    rows = sql([
+        "select 'mined_sha', count(*)::text from ("
+        " select l.sha256 from refinery.rcms_landed l"
+        "  where exists (select 1 from refinery.doc_text d where d.file_sha256 = l.sha256)"
+        "     or exists (select 1 from refinery.xml_files x where x.file_sha256 = l.sha256)"
+        ") s;",
+    ])
+    for row in rows:
+        print(f"mined_sha={row[1]}")
+
+
 def spine():
     tables = ["cs_claims", "cs_diagnoses", "cs_activities", "ra_claims", "ra_activities"]
     body = " union all ".join(
@@ -146,7 +160,7 @@ def queue():
         print(f"{row[0]}={row[1]}")
 
 
-MODES = {"coverage": coverage, "spine": spine, "ops": ops, "queue": queue}
+MODES = {"coverage": coverage, "mined": mined, "spine": spine, "ops": ops, "queue": queue}
 
 if __name__ == "__main__":
     wanted = sys.argv[1:] or ["all"]
