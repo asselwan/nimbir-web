@@ -1,0 +1,1085 @@
+{
+  "ask_uid": "efef00f3ff83915c68e8",
+  "census": "nimbir-r17",
+  "database": {
+    "bench_charge_lines_select_for_aule_recall_ro": false,
+    "instance": "Beelink relay instance, recall-pg16-beelink container, database relay",
+    "max_parallel_workers_per_gather": 0,
+    "reached_from": "canonical host (ainur), inside the container, as the relay role",
+    "read_only_enforcement": "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY + SET LOCAL ROLE aule_recall_ro",
+    "statement_timeout": "45min",
+    "work_mem": "64MB"
+  },
+  "deviations": [
+    "D6i: the preregistered year filter (enc_start ~ '^[0-9]{4}') never matched because enc_start is DD/MM/YYYY HH:MM text; corrected to substr(enc_start,7,4) with the measured column shape. The preregistered statement is unchanged in the script of record.",
+    "D6h: the preregistered five-table union was cancelled by its own 45-minute statement_timeout against the saturated Beelink disk; the five spine tables were then counted one at a time under the same READ ONLY REPEATABLE READ preamble with SET LOCAL ROLE aule_recall_ro. D6h_spine_measured holds those exact counts."
+  ],
+  "live_readback": {
+    "claimable_unmined_landed_sha": 52686,
+    "doc_text_rows": 725696,
+    "landed_sha": 155232,
+    "mined_bytes": 263778780716,
+    "mined_pct": "62.675",
+    "mined_sha": 97292,
+    "queue_priority_band_20_100": {
+      "claimed": 160,
+      "done": 51737,
+      "error": 6634,
+      "pending": 52284,
+      "skipped": 467
+    },
+    "readback_at_utc": "2026-12-06T19:58:11Z",
+    "unmined_bytes": 129680413586,
+    "unmined_sha": 57940,
+    "xml_files_rows": 817338
+  },
+  "measured_at_utc": "2026-12-06",
+  "measured_on_host": "ainur (canonical host), inside the recall-pg16-beelink container",
+  "metrics": {
+    "D0_boundary": [
+      {
+        "has_select_on_bench_charge_lines": "aule_recall_ro",
+        "landed_sha": 155232,
+        "queue_rows": 3111415,
+        "role": "role",
+        "write_privilege": "false"
+      }
+    ],
+    "D0b_write_boundary": [
+      {
+        "any_write_privilege_on_refinery": "any_write_privilege_on_refinery",
+        "has_write_privilege": "false",
+        "temporary_is_write": "true",
+        "temporary_privilege": "temp_priv"
+      }
+    ],
+    "D1_library": [
+      {
+        "drop_days": 23,
+        "landed_sha": 155232,
+        "top_folders": 31,
+        "total_bytes": 393459194302
+      }
+    ],
+    "D1b_folder": [
+      {
+        "bytes": 346139656955,
+        "landed_sha": 142516,
+        "top_folder": "PFS_Reports"
+      },
+      {
+        "bytes": 6115603475,
+        "landed_sha": 8042,
+        "top_folder": "DAMAN AUDIT REQUIREMENTS"
+      },
+      {
+        "bytes": 35165394870,
+        "landed_sha": 2780,
+        "top_folder": "NIMISHA"
+      },
+      {
+        "bytes": 2082184135,
+        "landed_sha": 800,
+        "top_folder": "m"
+      },
+      {
+        "bytes": 304152790,
+        "landed_sha": 343,
+        "top_folder": "ICFR AUDIT Q4 2023"
+      },
+      {
+        "bytes": 704331984,
+        "landed_sha": 299,
+        "top_folder": "Insurance_RCM"
+      },
+      {
+        "bytes": 326418764,
+        "landed_sha": 118,
+        "top_folder": "Circulars_DOH_2023"
+      },
+      {
+        "bytes": 229099337,
+        "landed_sha": 87,
+        "top_folder": "Ivan-files"
+      },
+      {
+        "bytes": 184856827,
+        "landed_sha": 71,
+        "top_folder": "InternalAudit_RCM"
+      },
+      {
+        "bytes": 109886368,
+        "landed_sha": 48,
+        "top_folder": "ICFR AUDIT FILES"
+      },
+      {
+        "bytes": 601171163,
+        "landed_sha": 32,
+        "top_folder": "IP F.C Productivity"
+      }
+    ],
+    "D1c_dropday": [
+      {
+        "bytes": 39834377373,
+        "drop_day": "2026-10-05",
+        "landed_sha": 24019
+      },
+      {
+        "bytes": 31539255038,
+        "drop_day": "2026-10-07",
+        "landed_sha": 11594
+      },
+      {
+        "bytes": 40063374007,
+        "drop_day": "2026-10-08",
+        "landed_sha": 18537
+      },
+      {
+        "bytes": 36694306245,
+        "drop_day": "2026-10-09",
+        "landed_sha": 16130
+      },
+      {
+        "bytes": 29443855399,
+        "drop_day": "2026-10-12",
+        "landed_sha": 2523
+      },
+      {
+        "bytes": 9225535308,
+        "drop_day": "2026-10-15",
+        "landed_sha": 12901
+      },
+      {
+        "bytes": 16187226681,
+        "drop_day": "2026-10-16",
+        "landed_sha": 16864
+      },
+      {
+        "bytes": 1136419468,
+        "drop_day": "2026-10-19",
+        "landed_sha": 1832
+      },
+      {
+        "bytes": 12983684089,
+        "drop_day": "2026-10-20",
+        "landed_sha": 1732
+      },
+      {
+        "bytes": 5021154159,
+        "drop_day": "2026-10-21",
+        "landed_sha": 546
+      },
+      {
+        "bytes": 13339073546,
+        "drop_day": "2026-10-22",
+        "landed_sha": 2797
+      },
+      {
+        "bytes": 29293144564,
+        "drop_day": "2026-10-25",
+        "landed_sha": 8803
+      },
+      {
+        "bytes": 8380405134,
+        "drop_day": "2026-11-02",
+        "landed_sha": 7177
+      },
+      {
+        "bytes": 2988078997,
+        "drop_day": "2026-11-03",
+        "landed_sha": 2122
+      },
+      {
+        "bytes": 2020469812,
+        "drop_day": "2026-11-04",
+        "landed_sha": 1186
+      },
+      {
+        "bytes": 6657127433,
+        "drop_day": "2026-11-05",
+        "landed_sha": 8372
+      },
+      {
+        "bytes": 588221102,
+        "drop_day": "2026-11-06",
+        "landed_sha": 978
+      },
+      {
+        "bytes": 29098390304,
+        "drop_day": "2026-11-09",
+        "landed_sha": 10444
+      },
+      {
+        "bytes": 32415825837,
+        "drop_day": "2026-11-10",
+        "landed_sha": 3056
+      },
+      {
+        "bytes": 41174993629,
+        "drop_day": "2026-11-11",
+        "landed_sha": 2865
+      },
+      {
+        "bytes": 507031914,
+        "drop_day": "2026-11-23",
+        "landed_sha": 549
+      },
+      {
+        "bytes": 212850647,
+        "drop_day": "2026-11-25",
+        "landed_sha": 60
+      },
+      {
+        "bytes": 4654393616,
+        "drop_day": "2026-11-26",
+        "landed_sha": 145
+      }
+    ],
+    "D2_state": [
+      {
+        "distinct_sha": 9874,
+        "mine_queue_state": "queued_errored",
+        "mined_sha": 4815,
+        "queue_rows": 13810,
+        "unmined_sha": 5059
+      },
+      {
+        "distinct_sha": 88181,
+        "mine_queue_state": "queued_done",
+        "mined_sha": 87990,
+        "queue_rows": 121438,
+        "unmined_sha": 191
+      },
+      {
+        "distinct_sha": 57160,
+        "mine_queue_state": "queued_claimable",
+        "mined_sha": 2491,
+        "queue_rows": 58754,
+        "unmined_sha": 54669
+      },
+      {
+        "distinct_sha": "<30",
+        "mine_queue_state": "queued_skipped",
+        "mined_sha": "<30",
+        "queue_rows": "<30",
+        "unmined_sha": "<30"
+      }
+    ],
+    "D3_coverage": [
+      {
+        "landed_sha": 155232,
+        "mined_bytes": 257499648504,
+        "mined_pct": "61.40",
+        "mined_sha": 95309,
+        "unmined_bytes": 135959545798,
+        "unmined_sha": 59923
+      }
+    ],
+    "D4_residual": [
+      {
+        "bytes": 134289074528,
+        "distinct_sha": 54669,
+        "residual_class": "queued_still_claimable"
+      },
+      {
+        "bytes": 54398659,
+        "distinct_sha": 5059,
+        "residual_class": "queued_errored_not_done"
+      },
+      {
+        "bytes": 1616072611,
+        "distinct_sha": 195,
+        "residual_class": "other_unmined"
+      }
+    ],
+    "D5_band": [
+      {
+        "band": "rcms_band_50_100",
+        "distinct_sha": 78854,
+        "max_priority": 100,
+        "min_priority": 50,
+        "mined_sha": 19983,
+        "queue_rows": 79767,
+        "unmined_sha": 58871
+      },
+      {
+        "band": "band_0_or_unset",
+        "distinct_sha": 42867,
+        "max_priority": 0,
+        "min_priority": 0,
+        "mined_sha": 42626,
+        "queue_rows": 73165,
+        "unmined_sha": 241
+      },
+      {
+        "band": "band_1_49",
+        "distinct_sha": 33511,
+        "max_priority": 36,
+        "min_priority": 10,
+        "mined_sha": 32700,
+        "queue_rows": 41087,
+        "unmined_sha": 811
+      }
+    ],
+    "D6a_doc_text": [
+      {
+        "rows": 723605,
+        "table": "rows"
+      }
+    ],
+    "D6b_doc_extractor": [
+      {
+        "bytes": 15025677014,
+        "documents": 429873,
+        "extractor": "none"
+      },
+      {
+        "bytes": 104513121448,
+        "documents": 149750,
+        "extractor": "pymupdf"
+      },
+      {
+        "bytes": 637563235812,
+        "documents": 71692,
+        "extractor": "openpyxl"
+      },
+      {
+        "bytes": 17763036095,
+        "documents": 30700,
+        "extractor": "ocrmypdf-tesseract"
+      },
+      {
+        "bytes": 12139010048,
+        "documents": 9184,
+        "extractor": "extract_msg"
+      },
+      {
+        "bytes": 99676306507,
+        "documents": 8343,
+        "extractor": "text(ascii)"
+      },
+      {
+        "bytes": 1327056119,
+        "documents": 5133,
+        "extractor": "python-docx"
+      },
+      {
+        "bytes": 2353510536,
+        "documents": 4702,
+        "extractor": "pydicom(header-allowlist)"
+      },
+      {
+        "bytes": 23178228320,
+        "documents": 3113,
+        "extractor": "pyxlsb"
+      },
+      {
+        "bytes": 1296100568,
+        "documents": 1946,
+        "extractor": "dicom"
+      },
+      {
+        "bytes": 6198938320,
+        "documents": 1553,
+        "extractor": "python-pptx"
+      },
+      {
+        "bytes": 699663934,
+        "documents": 1229,
+        "extractor": "bs4-lxml"
+      },
+      {
+        "bytes": 1774993552,
+        "documents": 1124,
+        "extractor": "odfpy"
+      },
+      {
+        "bytes": 3855355765,
+        "documents": 1019,
+        "extractor": "binary"
+      },
+      {
+        "bytes": 362459648,
+        "documents": 797,
+        "extractor": "xlrd"
+      },
+      {
+        "bytes": 515164304,
+        "documents": 642,
+        "extractor": "image(ocr-disabled)"
+      },
+      {
+        "bytes": 3265974692,
+        "documents": 461,
+        "extractor": "xlsx"
+      },
+      {
+        "bytes": 2681703984,
+        "documents": 322,
+        "extractor": "rar"
+      },
+      {
+        "bytes": 9963313368,
+        "documents": 263,
+        "extractor": "zip"
+      },
+      {
+        "bytes": 321345423,
+        "documents": 224,
+        "extractor": "xls"
+      },
+      {
+        "bytes": 394380620,
+        "documents": 191,
+        "extractor": "pymupdf(scan-suspect)"
+      },
+      {
+        "bytes": 1969310404,
+        "documents": 178,
+        "extractor": "text(Windows-1252)"
+      },
+      {
+        "bytes": 357217403,
+        "documents": 148,
+        "extractor": "text(cp437)"
+      },
+      {
+        "bytes": 128469513,
+        "documents": 143,
+        "extractor": "pytesseract"
+      },
+      {
+        "bytes": 119054336,
+        "documents": 138,
+        "extractor": "doc"
+      },
+      {
+        "bytes": 194562552,
+        "documents": 131,
+        "extractor": "text(utf-8)"
+      },
+      {
+        "bytes": 97155968,
+        "documents": 118,
+        "extractor": "dll"
+      },
+      {
+        "bytes": 153321,
+        "documents": 76,
+        "extractor": "lnk"
+      },
+      {
+        "bytes": 59094121,
+        "documents": 76,
+        "extractor": "text(UTF-8-SIG)"
+      },
+      {
+        "bytes": 12388864,
+        "documents": 72,
+        "extractor": "vsd"
+      },
+      {
+        "bytes": 103385614,
+        "documents": 71,
+        "extractor": "pdf"
+      },
+      {
+        "bytes": 2042392,
+        "documents": 40,
+        "extractor": "vsdx"
+      },
+      {
+        "bytes": 157213184,
+        "documents": 32,
+        "extractor": "ppt"
+      }
+    ],
+    "D6c_doc_doctype": [
+      {
+        "doctype": "(null)",
+        "documents": 687607
+      },
+      {
+        "doctype": "other",
+        "documents": 32026
+      },
+      {
+        "doctype": "email_thread",
+        "documents": 1865
+      },
+      {
+        "doctype": "tick_sheet",
+        "documents": 1470
+      },
+      {
+        "doctype": "circular",
+        "documents": 284
+      },
+      {
+        "doctype": "presentation",
+        "documents": 279
+      },
+      {
+        "doctype": "contract",
+        "documents": 39
+      }
+    ],
+    "D6d_doc_ext": [
+      {
+        "bytes": 2912583328,
+        "documents": 426829,
+        "ext": "xml"
+      },
+      {
+        "bytes": 122773923777,
+        "documents": 180712,
+        "ext": "pdf"
+      },
+      {
+        "bytes": 640580927920,
+        "documents": 71765,
+        "ext": "xlsx"
+      },
+      {
+        "bytes": 12139613184,
+        "documents": 9186,
+        "ext": "msg"
+      },
+      {
+        "bytes": 101426563288,
+        "documents": 7573,
+        "ext": "csv"
+      },
+      {
+        "bytes": 3649611104,
+        "documents": 6648,
+        "ext": "dicom"
+      },
+      {
+        "bytes": 1338444715,
+        "documents": 5138,
+        "ext": "docx"
+      },
+      {
+        "bytes": 23178230117,
+        "documents": 3114,
+        "ext": "xlsb"
+      },
+      {
+        "bytes": 6225386730,
+        "documents": 1560,
+        "ext": "pptx"
+      },
+      {
+        "bytes": 576815941,
+        "documents": 1157,
+        "ext": "htm"
+      },
+      {
+        "bytes": 683805071,
+        "documents": 1021,
+        "ext": "xls"
+      },
+      {
+        "bytes": 3855355765,
+        "documents": 1019,
+        "ext": "binary"
+      },
+      {
+        "bytes": 552355535,
+        "documents": 993,
+        "ext": "txt"
+      },
+      {
+        "bytes": 502890496,
+        "documents": 789,
+        "ext": "rawxls"
+      },
+      {
+        "bytes": 1006576733,
+        "documents": 595,
+        "ext": "odt"
+      },
+      {
+        "bytes": 7392462739,
+        "documents": 570,
+        "ext": "rawzip"
+      },
+      {
+        "bytes": 448292704,
+        "documents": 503,
+        "ext": "jpg"
+      },
+      {
+        "bytes": 697644569,
+        "documents": 491,
+        "ext": "ods"
+      },
+      {
+        "bytes": 275227573,
+        "documents": 393,
+        "ext": "xlsm"
+      },
+      {
+        "bytes": 1485145891,
+        "documents": 327,
+        "ext": "(null)"
+      },
+      {
+        "bytes": 2681703984,
+        "documents": 322,
+        "ext": "rar"
+      },
+      {
+        "bytes": 160809581,
+        "documents": 277,
+        "ext": "png"
+      },
+      {
+        "bytes": 9963313368,
+        "documents": 263,
+        "ext": "zip"
+      },
+      {
+        "bytes": 400801710,
+        "documents": 231,
+        "ext": "json"
+      },
+      {
+        "bytes": 150889472,
+        "documents": 199,
+        "ext": "doc"
+      },
+      {
+        "bytes": 97155968,
+        "documents": 118,
+        "ext": "dll"
+      },
+      {
+        "bytes": 1250438,
+        "documents": 108,
+        "ext": "md"
+      },
+      {
+        "bytes": 314683036,
+        "documents": 97,
+        "ext": "tmp"
+      },
+      {
+        "bytes": 153321,
+        "documents": 76,
+        "ext": "lnk"
+      },
+      {
+        "bytes": 12388864,
+        "documents": 72,
+        "ext": "vsd"
+      },
+      {
+        "bytes": 122847993,
+        "documents": 72,
+        "ext": "html"
+      },
+      {
+        "bytes": 4280256,
+        "documents": 72,
+        "ext": "ptn"
+      },
+      {
+        "bytes": 2042392,
+        "documents": 40,
+        "ext": "vsdx"
+      },
+      {
+        "bytes": 70772250,
+        "documents": 38,
+        "ext": "odp"
+      },
+      {
+        "bytes": 169111040,
+        "documents": 36,
+        "ext": "ppt"
+      }
+    ],
+    "D6e_xml_files": [
+      {
+        "rows": 817338,
+        "table": "rows"
+      }
+    ],
+    "D6f_xml_root": [
+      {
+        "distinct_files": 441067,
+        "files": 441067,
+        "parse_failed_rows": 0,
+        "parse_ok_rows": 441067,
+        "parsed_claims": 441067,
+        "root": "Claim.Submission"
+      },
+      {
+        "distinct_files": 376255,
+        "files": 376255,
+        "parse_failed_rows": 0,
+        "parse_ok_rows": 376255,
+        "parsed_claims": 833878,
+        "root": "Remittance.Advice"
+      }
+    ],
+    "D6g_xml_parse_ok": [
+      {
+        "files": 817338,
+        "parse_state": "parse_ok"
+      }
+    ],
+    "D6h_spine_measured": [
+      {
+        "reltuples_before_measurement": 427404,
+        "rows": 441067,
+        "spine_table": "cs_claims"
+      },
+      {
+        "reltuples_before_measurement": 2207290,
+        "rows": 2256593,
+        "spine_table": "cs_diagnoses"
+      },
+      {
+        "reltuples_before_measurement": 4176528,
+        "rows": 4263060,
+        "spine_table": "cs_activities"
+      },
+      {
+        "reltuples_before_measurement": 730150,
+        "rows": 833878,
+        "spine_table": "ra_claims"
+      },
+      {
+        "reltuples_before_measurement": 6190687,
+        "rows": 6958225,
+        "spine_table": "ra_activities"
+      }
+    ],
+    "D6i_cs_claims_by_year": [
+      {
+        "distinct_source_files": 14766,
+        "encounter_year": 2019,
+        "rows": 14766
+      },
+      {
+        "distinct_source_files": 194929,
+        "encounter_year": 2020,
+        "rows": 194929
+      },
+      {
+        "distinct_source_files": 22341,
+        "encounter_year": 2021,
+        "rows": 22341
+      },
+      {
+        "distinct_source_files": 76971,
+        "encounter_year": 2022,
+        "rows": 76971
+      },
+      {
+        "distinct_source_files": 132011,
+        "encounter_year": 2023,
+        "rows": 132011
+      },
+      {
+        "distinct_source_files": 33,
+        "encounter_year": 2024,
+        "rows": 33
+      }
+    ],
+    "D7_kind": [
+      {
+        "bytes": 34991249422,
+        "documents": 441585,
+        "rcm_kind": "other_nonrcm"
+      },
+      {
+        "bytes": 122543178621,
+        "documents": 180449,
+        "rcm_kind": "unlabelled_pdf"
+      },
+      {
+        "bytes": 728646582076,
+        "documents": 80004,
+        "rcm_kind": "unlabelled_sheet"
+      },
+      {
+        "bytes": 10989045248,
+        "documents": 8483,
+        "rcm_kind": "unlabelled_email"
+      },
+      {
+        "bytes": 3649611104,
+        "documents": 6648,
+        "rcm_kind": "imaging_dicom"
+      },
+      {
+        "bytes": 13062429811,
+        "documents": 2512,
+        "rcm_kind": "billing_misc"
+      },
+      {
+        "bytes": 10612564845,
+        "documents": 699,
+        "rcm_kind": "outstanding"
+      },
+      {
+        "bytes": 7174785716,
+        "documents": 634,
+        "rcm_kind": "denial_rejection"
+      },
+      {
+        "bytes": 4345300068,
+        "documents": 585,
+        "rcm_kind": "shafafiya_submission"
+      },
+      {
+        "bytes": 2512702589,
+        "documents": 531,
+        "rcm_kind": "resubmission_coding"
+      },
+      {
+        "bytes": 3338579964,
+        "documents": 415,
+        "rcm_kind": "hold_edit"
+      },
+      {
+        "bytes": 567680340,
+        "documents": 380,
+        "rcm_kind": "system_junk"
+      },
+      {
+        "bytes": 533965677,
+        "documents": 135,
+        "rcm_kind": "unbilled"
+      },
+      {
+        "bytes": 11748835,
+        "documents": 133,
+        "rcm_kind": "claim_scrubber"
+      },
+      {
+        "bytes": 55562784,
+        "documents": 117,
+        "rcm_kind": "prior_auth_elig"
+      },
+      {
+        "bytes": 276679457,
+        "documents": 92,
+        "rcm_kind": "pricing_contract"
+      },
+      {
+        "bytes": 416269457,
+        "documents": 67,
+        "rcm_kind": "remittance_payment"
+      },
+      {
+        "bytes": 1589473975,
+        "documents": 55,
+        "rcm_kind": "payer_batch"
+      },
+      {
+        "bytes": 1354324560,
+        "documents": 34,
+        "rcm_kind": "claim_status"
+      },
+      {
+        "bytes": 3366563,
+        "documents": "<30",
+        "rcm_kind": "late_charges"
+      },
+      {
+        "bytes": 1815693322,
+        "documents": "<30",
+        "rcm_kind": "ar_aging_atb"
+      },
+      {
+        "bytes": 44053276,
+        "documents": "<30",
+        "rcm_kind": "mva"
+      },
+      {
+        "bytes": 7142420,
+        "documents": "<30",
+        "rcm_kind": "pfs_rcms"
+      }
+    ],
+    "LIVE_claimable_unmined_landed_sha": [
+      {
+        "count": 52686
+      }
+    ],
+    "LIVE_coverage": [
+      {
+        "claimable_unmined_landed_sha": 52686,
+        "doc_text_rows": 725696,
+        "landed_sha": 155232,
+        "mined_bytes": 263778780716,
+        "mined_pct": "62.675",
+        "mined_sha": 97292,
+        "queue_priority_band_20_100": {
+          "claimed": 160,
+          "done": 51737,
+          "error": 6634,
+          "pending": 52284,
+          "skipped": 467
+        },
+        "readback_at_utc": "2026-12-06T19:58:11Z",
+        "unmined_bytes": 129680413586,
+        "unmined_sha": 57940,
+        "xml_files_rows": 817338
+      }
+    ],
+    "LIVE_doc_text_rows": [
+      {
+        "rows": 725696
+      }
+    ],
+    "LIVE_queue_band_20_100": [
+      {
+        "claimed": 160,
+        "done": 51737,
+        "error": 6634,
+        "pending": 52284,
+        "skipped": 467
+      }
+    ],
+    "LIVE_readback_at_utc": [
+      {
+        "readback_at_utc": "2026-12-06T19:58:11Z"
+      }
+    ],
+    "LIVE_xml_files_rows": [
+      {
+        "rows": 817338
+      }
+    ],
+    "OPS_readback": [
+      {
+        "key": "aule_aman_mount",
+        "value": "mounted"
+      },
+      {
+        "key": "aule_automount_state",
+        "value": "active"
+      },
+      {
+        "key": "aule_aman_load1",
+        "value": "31.43"
+      },
+      {
+        "key": "beelink_root_free_bytes",
+        "value": 18341265408
+      },
+      {
+        "key": "recall_disk_hold",
+        "value": "none"
+      },
+      {
+        "key": "aule_automount_rearmed_at_utc",
+        "value": "2026-12-06T19:38:00Z"
+      },
+      {
+        "key": "recall_hold_last_hold",
+        "value": "2026-12-06T19:16:03Z HOLD aman_load_12.51_above_12"
+      },
+      {
+        "key": "recall_hold_last_release",
+        "value": "2026-12-06T19:23:02Z RELEASE"
+      },
+      {
+        "key": "aule_automount_dropin",
+        "value": "/etc/systemd/system/mnt-aman.automount.d/95-aule-nas-hangproof.conf"
+      },
+      {
+        "key": "aule_automount_dropin_key",
+        "value": "TimeoutIdleSec=5min"
+      },
+      {
+        "key": "recall_hold_guard",
+        "value": "/home/ainur/Apps/.tools/aule-recall-beelink-hold"
+      },
+      {
+        "key": "aman_load_max",
+        "value": 12
+      },
+      {
+        "key": "aman_load_release",
+        "value": 11
+      }
+    ]
+  },
+  "min_cell_rule": 30,
+  "ops_readback": {
+    "aman_load_max": 12,
+    "aman_load_release": 11,
+    "aule_aman_load1": "31.43",
+    "aule_aman_mount": "mounted",
+    "aule_automount_dropin": "/etc/systemd/system/mnt-aman.automount.d/95-aule-nas-hangproof.conf",
+    "aule_automount_dropin_key": "TimeoutIdleSec=5min",
+    "aule_automount_rearmed_at_utc": "2026-12-06T19:38:00Z",
+    "aule_automount_state": "active",
+    "beelink_root_free_bytes": 18341265408,
+    "recall_disk_hold": "none",
+    "recall_hold_guard": "/home/ainur/Apps/.tools/aule-recall-beelink-hold",
+    "recall_hold_last_hold": "2026-12-06T19:16:03Z HOLD aman_load_12.51_above_12",
+    "recall_hold_last_release": "2026-12-06T19:23:02Z RELEASE"
+  },
+  "phi": "counts and structure only; no claim id, member id, MRN, file name, file path, payer row or document text is present in this artifact",
+  "pool_job": "D-missed-efef00f3ff83915c68e8",
+  "precheck": "nimbir-census-r17-precheck-2026-12-06.md",
+  "prompt_id": "prm_82deb90d-40a2-401d-b8d0-d12894a7a853",
+  "readback_script": "scripts/nimbir-census-r17-readback.py",
+  "script_of_record": "scripts/nimbir-census-r17-rcms-library-completion.sql",
+  "suppressed_cells": [
+    {
+      "column": "distinct_sha",
+      "key": "queued_skipped",
+      "metric": "D2_state"
+    },
+    {
+      "column": "queue_rows",
+      "key": "queued_skipped",
+      "metric": "D2_state"
+    },
+    {
+      "column": "mined_sha",
+      "key": "queued_skipped",
+      "metric": "D2_state"
+    },
+    {
+      "column": "unmined_sha",
+      "key": "queued_skipped",
+      "metric": "D2_state"
+    },
+    {
+      "column": "documents",
+      "key": "late_charges",
+      "metric": "D7_kind"
+    },
+    {
+      "column": "documents",
+      "key": "ar_aging_atb",
+      "metric": "D7_kind"
+    },
+    {
+      "column": "documents",
+      "key": "mva",
+      "metric": "D7_kind"
+    },
+    {
+      "column": "documents",
+      "key": "pfs_rcms",
+      "metric": "D7_kind"
+    }
+  ],
+  "title": "Nimbir census r17 - the RCMS library completion census",
+  "verdict": {
+    "H1_library_fully_mined": "REJECTED",
+    "H2_claims_spine_complete": "SUPPORTED",
+    "nimbir_final_form": "claims-lifecycle operating system; the claims spine is complete (817,338 XML files, 100% parse_ok, 1,274,945 parsed claim records, 14.75M measured spine rows, encounter years 2019-2024); the missing piece is the document layer beneath it"
+  }
+}

@@ -1,0 +1,235 @@
+# nimbir census r17 raw measurement output (counts and structure only)
+# script of record: scripts/nimbir-census-r17-rcms-library-completion.sql
+# run 2026-12-06 on the canonical host, inside the recall-pg16-beelink container, database relay
+# read-only: BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY + SET LOCAL ROLE aule_recall_ro
+# every line below is the psql -At -F"|" output of the script, in script order
+# part: PART A + PART B of the script of record (D0..D6g)
+BEGIN
+SET
+D0_boundary|role|aule_recall_ro|false|155232|3111415
+D0b_write_boundary|any_write_privilege_on_refinery|false|temp_priv|true
+ROLLBACK
+BEGIN
+SET
+SET
+SET
+SET
+SELECT 155232
+CREATE INDEX
+ANALYZE
+SELECT 1135084
+CREATE INDEX
+ANALYZE
+SELECT 1114060
+CREATE INDEX
+ANALYZE
+SELECT 155232
+CREATE INDEX
+CREATE INDEX
+ANALYZE
+COMMIT
+BEGIN
+SET
+SET
+SET
+SET
+D1_library|155232|31|23|393459194302
+D1b_folder|PFS_Reports|142516|346139656955
+D1b_folder|DAMAN AUDIT REQUIREMENTS|8042|6115603475
+D1b_folder|NIMISHA|2780|35165394870
+D1b_folder|m|800|2082184135
+D1b_folder|ICFR AUDIT Q4 2023|343|304152790
+D1b_folder|Insurance_RCM|299|704331984
+D1b_folder|Circulars_DOH_2023|118|326418764
+D1b_folder|Ivan-files|87|229099337
+D1b_folder|InternalAudit_RCM|71|184856827
+D1b_folder|ICFR AUDIT FILES|48|109886368
+D1b_folder|IP F.C Productivity|32|601171163
+D1c_dropday|2026-10-05|24019|39834377373
+D1c_dropday|2026-10-07|11594|31539255038
+D1c_dropday|2026-10-08|18537|40063374007
+D1c_dropday|2026-10-09|16130|36694306245
+D1c_dropday|2026-10-12|2523|29443855399
+D1c_dropday|2026-10-15|12901|9225535308
+D1c_dropday|2026-10-16|16864|16187226681
+D1c_dropday|2026-10-19|1832|1136419468
+D1c_dropday|2026-10-20|1732|12983684089
+D1c_dropday|2026-10-21|546|5021154159
+D1c_dropday|2026-10-22|2797|13339073546
+D1c_dropday|2026-10-25|8803|29293144564
+D1c_dropday|2026-11-02|7177|8380405134
+D1c_dropday|2026-11-03|2122|2988078997
+D1c_dropday|2026-11-04|1186|2020469812
+D1c_dropday|2026-11-05|8372|6657127433
+D1c_dropday|2026-11-06|978|588221102
+D1c_dropday|2026-11-09|10444|29098390304
+D1c_dropday|2026-11-10|3056|32415825837
+D1c_dropday|2026-11-11|2865|41174993629
+D1c_dropday|2026-11-23|549|507031914
+D1c_dropday|2026-11-25|60|212850647
+D1c_dropday|2026-11-26|145|4654393616
+D2_state|queued_errored|9874|13810|4815|5059
+D2_state|queued_done|88181|121438|87990|191
+D2_state|queued_claimable|57160|58754|2491|54669
+D2_state|queued_skipped|17|17|13|4
+D3_coverage|155232|95309|59923|61.40|257499648504|135959545798
+D4_residual|queued_still_claimable|54669|134289074528
+D4_residual|queued_errored_not_done|5059|54398659
+D4_residual|other_unmined|195|1616072611
+D5_band|rcms_band_50_100|78854|79767|19983|58871|50|100
+D5_band|band_0_or_unset|42867|73165|42626|241|0|0
+D5_band|band_1_49|33511|41087|32700|811|10|36
+ROLLBACK
+BEGIN
+SET
+SET
+SET
+SET
+D6a_doc_text|rows|723605
+D6b_doc_extractor|none|429873|15025677014
+D6b_doc_extractor|pymupdf|149750|104513121448
+D6b_doc_extractor|openpyxl|71692|637563235812
+D6b_doc_extractor|ocrmypdf-tesseract|30700|17763036095
+D6b_doc_extractor|extract_msg|9184|12139010048
+D6b_doc_extractor|text(ascii)|8343|99676306507
+D6b_doc_extractor|python-docx|5133|1327056119
+D6b_doc_extractor|pydicom(header-allowlist)|4702|2353510536
+D6b_doc_extractor|pyxlsb|3113|23178228320
+D6b_doc_extractor|dicom|1946|1296100568
+D6b_doc_extractor|python-pptx|1553|6198938320
+D6b_doc_extractor|bs4-lxml|1229|699663934
+D6b_doc_extractor|odfpy|1124|1774993552
+D6b_doc_extractor|binary|1019|3855355765
+D6b_doc_extractor|xlrd|797|362459648
+D6b_doc_extractor|image(ocr-disabled)|642|515164304
+D6b_doc_extractor|xlsx|461|3265974692
+D6b_doc_extractor|rar|322|2681703984
+D6b_doc_extractor|zip|263|9963313368
+D6b_doc_extractor|xls|224|321345423
+D6b_doc_extractor|pymupdf(scan-suspect)|191|394380620
+D6b_doc_extractor|text(Windows-1252)|178|1969310404
+D6b_doc_extractor|text(cp437)|148|357217403
+D6b_doc_extractor|pytesseract|143|128469513
+D6b_doc_extractor|doc|138|119054336
+D6b_doc_extractor|text(utf-8)|131|194562552
+D6b_doc_extractor|dll|118|97155968
+D6b_doc_extractor|lnk|76|153321
+D6b_doc_extractor|text(UTF-8-SIG)|76|59094121
+D6b_doc_extractor|vsd|72|12388864
+D6b_doc_extractor|pdf|71|103385614
+D6b_doc_extractor|vsdx|40|2042392
+D6b_doc_extractor|ppt|32|157213184
+D6c_doc_doctype|(null)|687607
+D6c_doc_doctype|other|32026
+D6c_doc_doctype|email_thread|1865
+D6c_doc_doctype|tick_sheet|1470
+D6c_doc_doctype|circular|284
+D6c_doc_doctype|presentation|279
+D6c_doc_doctype|contract|39
+D6d_doc_ext|xml|426829|2912583328
+D6d_doc_ext|pdf|180712|122773923777
+D6d_doc_ext|xlsx|71765|640580927920
+D6d_doc_ext|msg|9186|12139613184
+D6d_doc_ext|csv|7573|101426563288
+D6d_doc_ext|dicom|6648|3649611104
+D6d_doc_ext|docx|5138|1338444715
+D6d_doc_ext|xlsb|3114|23178230117
+D6d_doc_ext|pptx|1560|6225386730
+D6d_doc_ext|htm|1157|576815941
+D6d_doc_ext|xls|1021|683805071
+D6d_doc_ext|binary|1019|3855355765
+D6d_doc_ext|txt|993|552355535
+D6d_doc_ext|rawxls|789|502890496
+D6d_doc_ext|odt|595|1006576733
+D6d_doc_ext|rawzip|570|7392462739
+D6d_doc_ext|jpg|503|448292704
+D6d_doc_ext|ods|491|697644569
+D6d_doc_ext|xlsm|393|275227573
+D6d_doc_ext|(null)|327|1485145891
+D6d_doc_ext|rar|322|2681703984
+D6d_doc_ext|png|277|160809581
+D6d_doc_ext|zip|263|9963313368
+D6d_doc_ext|json|231|400801710
+D6d_doc_ext|doc|199|150889472
+D6d_doc_ext|dll|118|97155968
+D6d_doc_ext|md|108|1250438
+D6d_doc_ext|tmp|97|314683036
+D6d_doc_ext|lnk|76|153321
+D6d_doc_ext|vsd|72|12388864
+D6d_doc_ext|html|72|122847993
+D6d_doc_ext|ptn|72|4280256
+D6d_doc_ext|vsdx|40|2042392
+D6d_doc_ext|odp|38|70772250
+D6d_doc_ext|ppt|36|169111040
+D6e_xml_files|rows|817338
+D6f_xml_root|Claim.Submission|441067|441067|441067|441067|0
+D6f_xml_root|Remittance.Advice|376255|376255|833878|376255|0
+D6g_xml_parse_ok|parse_ok|817338
+
+# part: PART C of the script of record, run as its own read-only transaction (D7)
+BEGIN
+SET
+SET
+SET
+SET
+D7_kind|other_nonrcm|441585|34991249422
+D7_kind|unlabelled_pdf|180449|122543178621
+D7_kind|unlabelled_sheet|80004|728646582076
+D7_kind|unlabelled_email|8483|10989045248
+D7_kind|imaging_dicom|6648|3649611104
+D7_kind|billing_misc|2512|13062429811
+D7_kind|outstanding|699|10612564845
+D7_kind|denial_rejection|634|7174785716
+D7_kind|shafafiya_submission|585|4345300068
+D7_kind|resubmission_coding|531|2512702589
+D7_kind|hold_edit|415|3338579964
+D7_kind|system_junk|380|567680340
+D7_kind|unbilled|135|533965677
+D7_kind|claim_scrubber|133|11748835
+D7_kind|prior_auth_elig|117|55562784
+D7_kind|pricing_contract|92|276679457
+D7_kind|remittance_payment|67|416269457
+D7_kind|payer_batch|55|1589473975
+D7_kind|claim_status|34|1354324560
+D7_kind|late_charges|20|3366563
+D7_kind|ar_aging_atb|15|1815693322
+D7_kind|mva|11|44053276
+D7_kind|pfs_rcms|1|7142420
+
+# part: D6i re-run with the year extraction corrected for the DD/MM/YYYY HH:MM text column
+BEGIN
+SET
+SET
+SET
+SET
+D6i_cs_claims_by_year|2019|14766|14766
+D6i_cs_claims_by_year|2020|194929|194929
+D6i_cs_claims_by_year|2021|22341|22341
+D6i_cs_claims_by_year|2022|76971|76971
+D6i_cs_claims_by_year|2023|132011|132011
+D6i_cs_claims_by_year|2024|33|33
+ROLLBACK
+D6h_spine_measured|cs_claims|441067|427404
+D6h_spine_measured|cs_diagnoses|2256593|2207290
+D6h_spine_measured|cs_activities|4263060|4176528
+D6h_spine_measured|ra_claims|833878|730150
+D6h_spine_measured|ra_activities|6958225|6190687
+LIVE_coverage|155232|97292|57940|62.675|263778780716|129680413586
+LIVE_doc_text_rows|725696
+LIVE_xml_files_rows|817338
+LIVE_claimable_unmined_landed_sha|52686
+LIVE_queue_band_20_100|51737|52284|160|6634|467
+LIVE_readback_at_utc|2026-12-06T19:58:11Z
+OPS_readback|aule_aman_mount|mounted
+OPS_readback|aule_automount_state|active
+OPS_readback|aule_aman_load1|31.43
+OPS_readback|beelink_root_free_bytes|18341265408
+OPS_readback|recall_disk_hold|none
+OPS_readback|aule_automount_rearmed_at_utc|2026-12-06T19:38:00Z
+OPS_readback|recall_hold_last_hold|2026-12-06T19:16:03Z HOLD aman_load_12.51_above_12
+OPS_readback|recall_hold_last_release|2026-12-06T19:23:02Z RELEASE
+OPS_readback|aule_automount_dropin|/etc/systemd/system/mnt-aman.automount.d/95-aule-nas-hangproof.conf
+OPS_readback|aule_automount_dropin_key|TimeoutIdleSec=5min
+OPS_readback|recall_hold_guard|/home/ainur/Apps/.tools/aule-recall-beelink-hold
+OPS_readback|aman_load_max|12
+OPS_readback|aman_load_release|11
