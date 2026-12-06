@@ -140,7 +140,7 @@ def ops():
         "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", AULE,
         "mountpoint -q /mnt/aman && echo mounted || echo unmounted;"
         " systemctl show mnt-aman.automount -p ActiveState --value 2>/dev/null;"
-        " cat /proc/loadavg | cut -d' ' -f1",
+        " cut -d' ' -f1 /proc/loadavg",
     ])
     parts = [p.strip() for p in out.strip().splitlines() if p.strip()]
     if parts:
@@ -148,7 +148,19 @@ def ops():
     if len(parts) > 1:
         print(f"aule_automount_state={parts[1]}")
     if len(parts) > 2:
-        print(f"aule_aman_load1={parts[2]}")
+        print(f"aule_load1={parts[2]}")
+    # Aman is a different machine: its load is what the aule guard reads, and it is the
+    # number that decides whether the mining lanes are allowed to run.
+    rc, out = _run([
+        "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", AULE,
+        "ssh -o BatchMode=yes -o ConnectTimeout=6 aman"
+        " \"cut -d' ' -f1 /proc/loadavg; grep -m 1 MemAvailable /proc/meminfo\"",
+    ])
+    parts = [p.strip() for p in out.strip().splitlines() if p.strip() and p.strip().startswith(("6", "7", "8", "9", "1", "2", "3", "4", "5", "0", "Mem"))]
+    if parts:
+        print(f"aman_load1={parts[0]}")
+    if len(parts) > 1:
+        print(f"aman_mem_available_kb={parts[1].split()[-2]}")
 
 
 def queue():
