@@ -1,0 +1,59 @@
+{
+  "interchange": {
+    "date": "2026-12-01",
+    "time": "0950",
+    "controlNumber": "000000023"
+  },
+  "sender": {
+    "id": "SYNTHETICSENDER",
+    "qualifier": "ZZ"
+  },
+  "receiver": {
+    "id": "SYNTHETICPAYER",
+    "qualifier": "ZZ"
+  },
+  "functionalGroup": {
+    "controlNumber": "9"
+  },
+  "transaction": {
+    "controlNumber": "0009"
+  },
+  "billingProvider": {
+    "name": "SYNTHETIC FAMILY MEDICINE CLINIC",
+    "npi": "1999999984"
+  },
+  "subscriber": {
+    "memberId": "SYN-MEMBER-0003",
+    "lastName": "Synthetic-Subscriber",
+    "firstName": "Synthetic-First"
+  },
+  "payer": {
+    "name": "SYNTHETIC MUTUAL PLAN",
+    "id": "SYN-PAYER-01"
+  },
+  "claim": {
+    "id": "SYN-CLAIM-0003",
+    "totalCharge": "300.00",
+    "placeOfService": "11",
+    "date": "2026-11-20"
+  },
+  "diagnoses": [
+    { "code": "M54.50" }
+  ],
+  "serviceLines": [
+    {
+      "procedureCode": "99213",
+      "modifiers": [],
+      "charge": "180.00",
+      "units": 1,
+      "serviceDate": "2026-11-18"
+    },
+    {
+      "procedureCode": "99214",
+      "modifiers": [],
+      "charge": "130.00",
+      "units": 1,
+      "serviceDate": "2026-11-20"
+    }
+  ]
+}
