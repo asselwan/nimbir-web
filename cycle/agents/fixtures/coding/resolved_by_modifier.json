@@ -1,0 +1,43 @@
+{
+  "description": "Synthetic claim with modifierIndicator-1 pairs resolved by listed modifiers (59 and 25)",
+  "input": {
+    "claimLines": [
+      {
+        "procedureCode": "11042",
+        "modifiers": [],
+        "dateOfService": "2026-03-12",
+        "units": 1
+      },
+      {
+        "procedureCode": "97597",
+        "modifiers": ["59"],
+        "dateOfService": "2026-03-12",
+        "units": 1
+      },
+      {
+        "procedureCode": "20610",
+        "modifiers": [],
+        "dateOfService": "2026-03-12",
+        "units": 1
+      },
+      {
+        "procedureCode": "99213",
+        "modifiers": ["25"],
+        "dateOfService": "2026-03-12",
+        "units": 1
+      }
+    ]
+  },
+  "expect": {
+    "decision": "coded_clean",
+    "performed": true,
+    "pairs_evaluated": 6,
+    "pairs_matched": 2,
+    "conflicts_found": 0,
+    "resolved_by_modifier": 2,
+    "column_two_not_payable": 0,
+    "modifier_required": 0,
+    "invalid_code_format_count": 0,
+    "escalation": null
+  }
+}

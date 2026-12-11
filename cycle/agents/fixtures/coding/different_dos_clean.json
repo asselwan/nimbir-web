@@ -1,0 +1,31 @@
+{
+  "description": "Synthetic claim where an otherwise mutually exclusive pair occurs on different dates of service",
+  "input": {
+    "claimLines": [
+      {
+        "procedureCode": "45380",
+        "modifiers": [],
+        "dateOfService": "2026-03-16",
+        "units": 1
+      },
+      {
+        "procedureCode": "45378",
+        "modifiers": [],
+        "dateOfService": "2026-03-18",
+        "units": 1
+      }
+    ]
+  },
+  "expect": {
+    "decision": "coded_clean",
+    "performed": true,
+    "pairs_evaluated": 1,
+    "pairs_matched": 0,
+    "conflicts_found": 0,
+    "resolved_by_modifier": 0,
+    "column_two_not_payable": 0,
+    "modifier_required": 0,
+    "invalid_code_format_count": 0,
+    "escalation": null
+  }
+}

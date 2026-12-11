@@ -1,0 +1,31 @@
+{
+  "description": "Synthetic claim with modifierIndicator-1 pair billed without a bypass modifier",
+  "input": {
+    "claimLines": [
+      {
+        "procedureCode": "11400",
+        "modifiers": [],
+        "dateOfService": "2026-03-15",
+        "units": 1
+      },
+      {
+        "procedureCode": "12001",
+        "modifiers": ["LT"],
+        "dateOfService": "2026-03-15",
+        "units": 1
+      }
+    ]
+  },
+  "expect": {
+    "decision": "pair_conflicts_found",
+    "performed": true,
+    "pairs_evaluated": 1,
+    "pairs_matched": 1,
+    "conflicts_found": 1,
+    "resolved_by_modifier": 0,
+    "column_two_not_payable": 0,
+    "modifier_required": 1,
+    "invalid_code_format_count": 0,
+    "escalation": null
+  }
+}

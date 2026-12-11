@@ -1,0 +1,61 @@
+{
+  "description": "Synthetic claim using a caller-supplied production pair table via input.pairs",
+  "input": {
+    "claimLines": [
+      {
+        "procedureCode": "G0101",
+        "modifiers": [],
+        "dateOfService": "2026-03-22",
+        "units": 1
+      },
+      {
+        "procedureCode": "Q0091",
+        "modifiers": ["XE"],
+        "dateOfService": "2026-03-22",
+        "units": 1
+      },
+      {
+        "procedureCode": "10021",
+        "modifiers": [],
+        "dateOfService": "2026-03-22",
+        "units": 1
+      },
+      {
+        "procedureCode": "10004",
+        "modifiers": [],
+        "dateOfService": "2026-03-22",
+        "units": 1
+      }
+    ],
+    "pairs": [
+      {
+        "column1": "G0101",
+        "column2": "Q0091",
+        "modifierIndicator": 1,
+        "note": "Synthetic HCPCS screening pair resolvable with bypass modifier",
+        "source": "caller_production_table",
+        "edition": "Synthetic Q1"
+      },
+      {
+        "column1": "10021",
+        "column2": "10004",
+        "modifierIndicator": 0,
+        "note": "Synthetic mutually exclusive biopsy pair",
+        "source": "caller_production_table",
+        "edition": "Synthetic Q1"
+      }
+    ]
+  },
+  "expect": {
+    "decision": "pair_conflicts_found",
+    "performed": true,
+    "pairs_evaluated": 6,
+    "pairs_matched": 2,
+    "conflicts_found": 1,
+    "resolved_by_modifier": 1,
+    "column_two_not_payable": 1,
+    "modifier_required": 0,
+    "invalid_code_format_count": 0,
+    "escalation": null
+  }
+}

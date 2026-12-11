@@ -1,0 +1,46 @@
+{
+  "description": "Synthetic claim with two invalid procedure code formats escalating once to code-research",
+  "input": {
+    "claimLines": [
+      {
+        "procedureCode": "99213",
+        "modifiers": [],
+        "dateOfService": "2026-03-20",
+        "units": 1
+      },
+      {
+        "procedureCode": "992",
+        "modifiers": [],
+        "dateOfService": "2026-03-20",
+        "units": 1
+      },
+      {
+        "procedureCode": "BADCODE99",
+        "modifiers": [],
+        "dateOfService": "2026-03-20",
+        "units": 1
+      },
+      {
+        "procedureCode": "93000",
+        "modifiers": [],
+        "dateOfService": "2026-03-20",
+        "units": 1
+      }
+    ]
+  },
+  "expect": {
+    "decision": "coded_clean",
+    "performed": false,
+    "pairs_evaluated": 1,
+    "pairs_matched": 0,
+    "conflicts_found": 0,
+    "resolved_by_modifier": 0,
+    "column_two_not_payable": 0,
+    "modifier_required": 0,
+    "invalid_code_format_count": 2,
+    "escalation": {
+      "to_agent": "code-research",
+      "reason": "invalid_code_format"
+    }
+  }
+}
