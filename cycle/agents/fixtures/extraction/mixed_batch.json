@@ -1,0 +1,64 @@
+{
+  "extractedRows": [
+    {
+      "code": "99213",
+      "description": "Established office visit",
+      "units": 1,
+      "amount": 110.0
+    },
+    {
+      "code": "99213-25",
+      "description": "Established office visit with modifier 25",
+      "units": 1,
+      "amount": 135.0
+    },
+    {
+      "code": "A4649",
+      "description": "Surgical supply miscellaneous",
+      "units": 2,
+      "amount": 40.0
+    },
+    {
+      "code": "A4649-19500-04",
+      "description": "SSMC surgical supply kit",
+      "units": 1,
+      "amount": 25.0
+    },
+    {
+      "code": "Z9999",
+      "description": "Invalid prefix Z",
+      "units": 1,
+      "amount": 12.0
+    },
+    {
+      "code": "M9999",
+      "description": "Out of range M code",
+      "units": 1,
+      "amount": 18.0
+    },
+    {
+      "code": "99500",
+      "description": "Out of range CPT code",
+      "units": 1,
+      "amount": 22.0
+    },
+    {
+      "code": "",
+      "description": "Blank extracted code",
+      "units": 1,
+      "amount": 0.0
+    },
+    {
+      "code": "ABC",
+      "description": "Malformed non-code token",
+      "units": 1,
+      "amount": 9.0
+    }
+  ],
+  "codeTable": {
+    "A4649": {
+      "long_description": "Surgical supply; miscellaneous",
+      "short_description": "Surgical supply misc"
+    }
+  }
+}

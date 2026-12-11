@@ -1,0 +1,58 @@
+{
+  "extractedRows": [
+    {
+      "code": "Z9999",
+      "description": "Invalid prefix outside A-V",
+      "units": 1,
+      "amount": 10.0
+    },
+    {
+      "code": "M9999",
+      "description": "HCPCS M code above 0399 upper bound",
+      "units": 1,
+      "amount": 20.0
+    },
+    {
+      "code": "99500",
+      "description": "CPT code above 99499 upper bound",
+      "units": 1,
+      "amount": 30.0
+    },
+    {
+      "code": "",
+      "description": "Empty extracted code",
+      "units": 1,
+      "amount": 40.0
+    },
+    {
+      "code": "ABC",
+      "description": "Unrecognized text in code column",
+      "units": 1,
+      "amount": 50.0
+    },
+    {
+      "code": "F1234",
+      "description": "Unknown HCPCS letter prefix inside A-V",
+      "units": 1,
+      "amount": 60.0
+    },
+    {
+      "code": "00050",
+      "description": "CPT code below 00100 lower bound",
+      "units": 1,
+      "amount": 70.0
+    },
+    {
+      "code": "99213",
+      "description": "Valid code with invalid negative units",
+      "units": -2,
+      "amount": 100.0
+    },
+    {
+      "code": "A4649",
+      "description": "Valid code with invalid negative amount",
+      "units": 1,
+      "amount": -15.0
+    }
+  ]
+}

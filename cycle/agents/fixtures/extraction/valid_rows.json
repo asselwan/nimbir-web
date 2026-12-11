@@ -1,0 +1,56 @@
+{
+  "extractedRows": [
+    {
+      "code": "99213",
+      "description": "Office outpatient visit established",
+      "units": 1,
+      "amount": 115.0
+    },
+    {
+      "code": "99213-25",
+      "description": "Office visit with significant separately identifiable service",
+      "units": 1,
+      "amount": 140.0
+    },
+    {
+      "code": "A4649",
+      "description": "Surgical supply miscellaneous",
+      "units": 2,
+      "amount": 48.5
+    },
+    {
+      "code": "A4649-19500-04",
+      "description": "SSMC supply line item with sub-item",
+      "units": 1,
+      "amount": 24.25
+    },
+    {
+      "code": "A4649-19500",
+      "description": "SSMC supply line item without sub-item",
+      "units": 3,
+      "amount": 72.75
+    },
+    {
+      "code": "J1100",
+      "description": "Dexamethasone sodium phosphate injection",
+      "units": 4,
+      "amount": 16.0
+    },
+    {
+      "code": "G0008 25",
+      "description": "Administration of influenza virus vaccine",
+      "units": 1,
+      "amount": 32.0
+    }
+  ],
+  "codeTable": {
+    "A4649": {
+      "short_description": "Surgical supply; miscellaneous",
+      "long_description": "Surgical supply; miscellaneous (synthetic public HCPCS Level II entry)"
+    },
+    "J1100": {
+      "short_description": "Injection, dexamethasone sodium phosphate, 1 mg"
+    },
+    "G0008": "Administration of influenza virus vaccine"
+  }
+}
