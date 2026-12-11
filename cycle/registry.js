@@ -1,0 +1,24 @@
+// cycle/registry.js
+// The stage registry from cycle/CHARTER.md as frozen data. Order is the receipt
+// order: every run writes one receipt per stage, in this order.
+
+'use strict';
+
+const ENTRIES = [
+  { id: 'eligibility', stage: 'eligibility and registration', state: 'needs_feed: payer eligibility feed', agent: null },
+  { id: 'authorisation', stage: 'prior authorisation', state: 'needs_feed: payer authorisation feed', agent: null },
+  { id: 'charge_capture', stage: 'charge capture', state: 'needs_wiring', agent: null },
+  { id: 'coding', stage: 'coding and grouping', state: 'needs_wiring', agent: null },
+  { id: 'scrub', stage: 'pre-bill claim edits', state: 'live', agent: 'check/prebill-core.js' },
+  { id: 'overlap', stage: 'encounter overlap edits (MergeAct)', state: 'needs_wiring', agent: null },
+  { id: 'submission', stage: 'claim submission', state: 'needs_feed: clearing house or payer portal', agent: null },
+  { id: 'remittance', stage: 'remittance ingest', state: 'live', agent: 'x12/parse835.js' },
+  { id: 'posting', stage: 'payment posting', state: 'needs_feed: ledger write access', agent: null },
+  { id: 'denial_triage', stage: 'denial classification and routing', state: 'live', agent: 'check/denial-check-core.js' },
+  { id: 'resolution', stage: 'appeal, corrected claim, reopening drafts', state: 'live', agent: 'appeals/compose.js' },
+  { id: 'follow_up', stage: 'open item queue', state: 'live', agent: 'x12/to-work-item.js' },
+  { id: 'reporting', stage: 'cycle summary', state: 'live', agent: 'cycle/run.js' },
+  { id: 'extraction', stage: 'document extraction (Tickmark)', state: 'needs_wiring', agent: null }
+];
+
+module.exports = Object.freeze(ENTRIES.map(entry => Object.freeze({ ...entry })));
