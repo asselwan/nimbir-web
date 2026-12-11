@@ -24,6 +24,11 @@ const EXPECTED_RECEIPT_KEYS = [
   'verify',
   'wall',
 ];
+const FIXTURE_NAMES = [
+  'synthetic-standard-claim.json',
+  'synthetic-missing-field.json',
+  'synthetic-charge-mismatch.json',
+];
 
 function readFixture(fileName) {
   return JSON.parse(fs.readFileSync(path.join(FIXTURES_DIR, fileName), 'utf8'));
@@ -44,6 +49,8 @@ function assertReceiptContract(receipt) {
 
   // The file was built but never sent: sending needs an outside feed.
   assert.equal(receipt.wall, SENDING_WALL);
+  assert.equal(receipt.detail.file_sent, false);
+  assert.equal(receipt.detail.send_action, 'submit_837p');
 
   if (receipt.escalation !== null) {
     assert.equal(typeof receipt.escalation.to_agent, 'string');
@@ -80,6 +87,8 @@ test('a clean claim builds an 837P file and the self-check passes', () => {
   assert.equal(receipt.detail.file_sent, false);
   assert.equal(receipt.detail.send_action, 'submit_837p');
   assert.match(receipt.detail.file_sha256, /^[0-9a-f]{64}$/);
+  assert.ok(receipt.detail.segment_count > 0);
+  assert.ok(receipt.detail.transaction_segment_count > 0);
 
   // The output carries the file text and its sha256.
   assert.ok(output.file);
@@ -101,6 +110,7 @@ test('a clean claim builds an 837P file and the self-check passes', () => {
 
   // The self-check ran and every check passed.
   assert.equal(output.self_check.pass, true);
+  assert.ok(output.self_check.checks.length > 0);
   for (const check of output.self_check.checks) {
     assert.equal(check.pass, true, `check ${check.name} must pass`);
   }
@@ -113,7 +123,7 @@ test('the built 837P file has the required segments, loops and control numbers',
   const segments = text.split('~').map((part) => part.trim()).filter((part) => part.length > 0);
 
   const tags = segments.map((segment) => segment.split('*')[0]);
-  for (const tag of ['ISA', 'GS', 'ST', 'BHT', 'HL', 'NM1', 'CLM', 'HI', 'LX', 'SV1', 'DTP', 'SE', 'GE', 'IEA']) {
+  for (const tag of ['ISA', 'GS', 'ST', 'BHT', 'HL', 'NM1', 'SBR', 'CLM', 'HI', 'LX', 'SV1', 'DTP', 'SE', 'GE', 'IEA']) {
     assert.ok(tags.includes(tag), `file must contain a ${tag} segment`);
   }
 
@@ -123,6 +133,7 @@ test('the built 837P file has the required segments, loops and control numbers',
   assert.ok(text.includes(`ST*837*${input.transaction.controlNumber}*005010X222A1~`));
   assert.ok(text.includes(`GE*1*${input.functionalGroup.controlNumber}~`));
   assert.ok(text.includes(`IEA*1*${input.interchange.controlNumber}~`));
+  assert.ok(text.includes(`SE*${segments.length - tags.indexOf('ST') - 2}*${input.transaction.controlNumber}~`));
 
   // Loop hierarchy: 1000A, 1000B, 2000A and 2000B.
   assert.ok(text.includes('HL*1**20*1~'));
@@ -131,13 +142,13 @@ test('the built 837P file has the required segments, loops and control numbers',
   assert.ok(text.includes('HL*4*3*23*0~'));
 
   // Loop 2300 carries CLM and HI, loop 2400 carries LX, SV1 and DTP 472.
-  assert.ok(text.includes('CLM*SYN-CLAIM-0001*310.00**11*11*1*1~'));
+  assert.ok(text.includes('CLM*SYN-CLAIM-0001*310.00*1**11*Y*Y*Y~'));
   assert.ok(text.includes('HI*ABK:M54.50*ABF:M25.561~'));
   assert.ok(text.includes('LX*1~'));
-  assert.ok(text.includes('SV1*HC:99213*25*180.00*1*UN~'));
+  assert.ok(text.includes('SV1*HC:99213:25*180.00*1*UN~'));
   assert.ok(text.includes('DTP*472*D8*20261118~'));
   assert.ok(text.includes('LX*2~'));
-  assert.ok(text.includes('SV1*HC:99214**130.00*1*UN~'));
+  assert.ok(text.includes('SV1*HC:99214*130.00*1*UN~'));
   assert.ok(text.includes('DTP*472*D8*20261120~'));
 
   // SE01 counts the segments of the transaction set, ST through SE inclusive.
@@ -192,11 +203,7 @@ test('a charge total mismatch escalates to scrub with the mismatch reason code',
 });
 
 test('determinism: two runs produce byte-for-byte identical JSON', () => {
-  for (const name of [
-    'synthetic-standard-claim.json',
-    'synthetic-missing-field.json',
-    'synthetic-charge-mismatch.json',
-  ]) {
+  for (const name of FIXTURE_NAMES) {
     const input = readFixture(name);
     const first = submission.run(input, { now: FIXED_NOW });
     const second = submission.run(input, { now: FIXED_NOW });
@@ -214,11 +221,7 @@ test('determinism: two runs produce byte-for-byte identical JSON', () => {
 });
 
 test('receipts contain no forbidden words', () => {
-  for (const name of [
-    'synthetic-standard-claim.json',
-    'synthetic-missing-field.json',
-    'synthetic-charge-mismatch.json',
-  ]) {
+  for (const name of FIXTURE_NAMES) {
     const input = readFixture(name);
     const { receipt } = submission.run(input, { now: FIXED_NOW });
     const serialized = JSON.stringify(receipt);
@@ -235,6 +238,7 @@ test('receipts contain no patient, member, claim or provider identifier', () => 
     'SYN-CLAIM-0002',
     'SYN-CLAIM-0003',
     'SYN-PAYER-01',
+    'SYNTHETIC MUTUAL PLAN',
     'Synthetic-Subscriber',
     'Synthetic-Patient',
     'Synthetic-First',
@@ -247,11 +251,7 @@ test('receipts contain no patient, member, claim or provider identifier', () => 
     '000000023',
   ];
 
-  for (const name of [
-    'synthetic-standard-claim.json',
-    'synthetic-missing-field.json',
-    'synthetic-charge-mismatch.json',
-  ]) {
+  for (const name of FIXTURE_NAMES) {
     const input = readFixture(name);
     const { receipt } = submission.run(input, { now: FIXED_NOW });
     const serialized = JSON.stringify(receipt);

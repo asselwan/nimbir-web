@@ -14,10 +14,10 @@
 //     sender:        { id, qualifier? },
 //     receiver:      { id, qualifier? },
 //     functionalGroup: { controlNumber, version? },
-//     transaction:     { controlNumber, version? },
-//     billingProvider: { name, npi, address?: { line1, city, state, postalCode } },
-//     subscriber:      { memberId, lastName, firstName?, address? },
-//     patient?:        { lastName, firstName? },
+//     transaction:   { controlNumber, version? },
+//     billingProvider: { name, npi, address?, contact? },
+//     subscriber:      { memberId, lastName, firstName?, dateOfBirth?, address? },
+//     patient?:        { lastName, firstName?, dateOfBirth?, address? },
 //     payer:           { name, id },
 //     claim:           { id, totalCharge, placeOfService, date? },
 //     diagnoses:       [ { code } ],
@@ -25,10 +25,10 @@
 //   }
 //
 // The agent builds the 837P interchange text: ISA, GS, ST, BHT, loop 1000A
-// (billing provider) and 1000B (payee), loop 2000A (patient) with 2010AA
-// (subscriber), loop 2000B (payer) with 2010BA (subscriber) and 2010BB
-// (patient), loop 2300 (CLM and HI) and loop 2400 (LX, SV1, DTP 472), then SE,
-// GE and IEA.
+// (submitter) and 1000B (billing provider), loop 2000A (patient) with 2010AA
+// (subscriber), loop 2000B (payer) with 2010BA (subscriber), 2010BB (patient)
+// and 2010BC (payer), loop 2300 (CLM, DTP and HI) and loop 2400 (LX, SV1 and
+// DTP 472), then SE, GE and IEA.
 //
 // It then checks its own effect by parsing the file back and confirming:
 //   * the segment count in SE01 matches the segments actually written,
@@ -37,7 +37,8 @@
 //   * the control number in ISA matches the control number in IEA,
 //   * every required segment and every required loop is present,
 //   * the sum of the SV1 line charges equals CLM02,
-//   * the claim round-trips to the same line count and the same procedure codes.
+//   * the claim round-trips to the same line count and the same procedure codes,
+//   * the diagnosis codes round-trip.
 //
 // Dates and control numbers come from the input. The clock is never read and no
 // random value is used, so the same input always yields byte-identical results.
@@ -66,11 +67,12 @@ const VERIFY_CHECK = 'round_trip_self_check';
 // A case the stage cannot settle goes to another agent, never to a person.
 const ESCALATION_AGENT = 'scrub';
 const REASON_MISSING_INPUT = 'missing_required_input';
+const REASON_INVALID_INPUT = 'invalid_required_input';
 const REASON_CHARGE_MISMATCH = 'charge_total_mismatch';
 const REASON_SELF_CHECK = 'self_check_failed';
 
-// X12 delimiters. The repetition separator is declared in ISA11 and is used
-// between repeated procedure modifiers in SV1.
+// X12 delimiters. The repetition separator is declared in ISA12, the component
+// separator in ISA16.
 const ELEMENT_SEP = '*';
 const REPETITION_SEP = '^';
 const COMPONENT_SEP = ':';
@@ -80,15 +82,16 @@ const DEFAULT_VERSION = '005010X222A1';
 const DEFAULT_USAGE_INDICATOR = 'T';
 const DEFAULT_TIME = '1200';
 const DEFAULT_ID_QUALIFIER = 'ZZ';
+const DEFAULT_FREQUENCY = '1';
 
 // Segments that must be present in the built file.
 const REQUIRED_SEGMENTS = Object.freeze([
-  'ISA', 'GS', 'ST', 'BHT', 'NM1', 'CLM', 'HI', 'LX', 'SV1', 'DTP', 'SE', 'GE', 'IEA',
+  'ISA', 'GS', 'ST', 'BHT', 'HL', 'NM1', 'SBR', 'CLM', 'HI', 'LX', 'SV1', 'DTP', 'SE', 'GE', 'IEA',
 ]);
 
 // Loops that must be present in the built file.
 const REQUIRED_LOOPS = Object.freeze([
-  '1000A', '1000B', '2000A', '2010AA', '2000B', '2010BA', '2010BB',
+  '1000A', '1000B', '2000A', '2010AA', '2000B', '2010BA', '2010BB', '2010BC',
 ]);
 
 // ---------------------------------------------------------------------------
@@ -136,10 +139,6 @@ function trimmed(value) {
   return text ? text : null;
 }
 
-function padStart(value, width) {
-  return String(value).padStart(width, '0');
-}
-
 /**
  * A date from the input, normalised to CCYYMMDD. Accepts YYYY-MM-DD and
  * CCYYMMDD. The clock is never consulted.
@@ -149,7 +148,6 @@ function normaliseDate(raw) {
   if (!text) return null;
   let m = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (m) {
-    const year = Number(m[1]);
     const month = Number(m[2]);
     const day = Number(m[3]);
     if (month < 1 || month > 12 || day < 1 || day > 31) return null;
@@ -234,12 +232,23 @@ function readAddress(raw) {
   return { line1, city, state, postalCode };
 }
 
+function readContact(raw) {
+  if (!isPlainObject(raw)) return null;
+  const name = trimmed(pick(raw, ['name', 'contactName']));
+  const phone = trimmed(pick(raw, ['phone', 'phoneNumber']));
+  const email = trimmed(pick(raw, ['email']));
+  if (!name && !phone && !email) return null;
+  return { name, phone, email };
+}
+
 /**
- * Reads and validates the case. Returns { ok, kase, missing } where missing
- * lists the field paths that were required but not supplied.
+ * Reads and validates the case. Returns { ok, kase, missing, invalid } where
+ * missing lists the field paths that were required but not supplied and invalid
+ * lists the field paths that were supplied but unusable.
  */
 function readCase(stageInput) {
   const missing = [];
+  const invalid = [];
   const require = (value, path) => {
     if (value === undefined || value === null || value === '') missing.push(path);
     return value;
@@ -259,9 +268,12 @@ function readCase(stageInput) {
   const linesRaw = pick(stageInput, ['serviceLines', 'service_lines', 'lines']) || [];
 
   const interchangeDate = normaliseDate(pick(interchange, ['date', 'interchangeDate']));
-  require(interchangeDate, 'interchange.date');
+  if (interchangeDate === null) {
+    if (pick(interchange, ['date', 'interchangeDate']) === undefined) missing.push('interchange.date');
+    else invalid.push('interchange.date');
+  }
   const interchangeTime = trimmed(pick(interchange, ['time', 'interchangeTime'])) || DEFAULT_TIME;
-  if (!/^\d{4}$/.test(interchangeTime)) missing.push('interchange.time');
+  if (!/^\d{4}$/.test(interchangeTime)) invalid.push('interchange.time');
   const interchangeControl = trimmed(pick(interchange, ['controlNumber', 'control_number', 'control']));
   require(interchangeControl, 'interchange.controlNumber');
 
@@ -283,9 +295,11 @@ function readCase(stageInput) {
   const subscriberMemberId = trimmed(pick(subscriberRaw, ['memberId', 'member_id', 'id', 'subscriberId']));
   require(subscriberMemberId, 'subscriber.memberId');
   const subscriberFirst = trimmed(pick(subscriberRaw, ['firstName', 'first_name', 'givenName']));
+  const subscriberBirth = normaliseDate(pick(subscriberRaw, ['dateOfBirth', 'date_of_birth', 'birthDate']));
 
   const patientLast = trimmed(pick(patientRaw, ['lastName', 'last_name', 'familyName'])) || subscriberLast;
   const patientFirst = trimmed(pick(patientRaw, ['firstName', 'first_name', 'givenName'])) || subscriberFirst;
+  const patientBirth = normaliseDate(pick(patientRaw, ['dateOfBirth', 'date_of_birth', 'birthDate']));
 
   const payerName = trimmed(pick(payerRaw, ['name', 'payerName']));
   require(payerName, 'payer.name');
@@ -294,8 +308,12 @@ function readCase(stageInput) {
 
   const claimId = trimmed(pick(claimRaw, ['id', 'claimId', 'claim_id']));
   require(claimId, 'claim.id');
-  const totalCharge = normaliseAmount(pick(claimRaw, ['totalCharge', 'total_charge', 'totalAmount']));
-  if (totalCharge === null) missing.push('claim.totalCharge');
+  const totalChargeRaw = pick(claimRaw, ['totalCharge', 'total_charge', 'totalAmount']);
+  const totalCharge = normaliseAmount(totalChargeRaw);
+  if (totalCharge === null) {
+    if (totalChargeRaw === undefined) missing.push('claim.totalCharge');
+    else invalid.push('claim.totalCharge');
+  }
   const placeOfService = trimmed(pick(claimRaw, ['placeOfService', 'place_of_service', 'pos']));
   require(placeOfService, 'claim.placeOfService');
   const claimDate = normaliseDate(pick(claimRaw, ['date', 'statementDate', 'claimDate']));
@@ -312,13 +330,22 @@ function readCase(stageInput) {
   const rawLines = Array.isArray(linesRaw) ? linesRaw : [];
   for (const entry of rawLines) {
     const procedureCode = normaliseCode(pick(entry, ['procedureCode', 'procedure_code', 'cpt', 'code']));
-    const charge = normaliseAmount(pick(entry, ['charge', 'lineCharge', 'line_charge', 'amount']));
+    const chargeRaw = pick(entry, ['charge', 'lineCharge', 'line_charge', 'amount']);
+    const charge = normaliseAmount(chargeRaw);
     const units = normaliseUnits(pick(entry, ['units', 'unitCount', 'unit_count']));
-    const serviceDate = normaliseDate(pick(entry, ['serviceDate', 'service_date', 'dateOfService', 'dos']));
-    if (!procedureCode || charge === null || units === null || !serviceDate) {
-      missing.push('serviceLines');
-      continue;
+    const serviceDateRaw = pick(entry, ['serviceDate', 'service_date', 'dateOfService', 'dos']);
+    const serviceDate = normaliseDate(serviceDateRaw);
+    if (!procedureCode) missing.push('serviceLines.procedureCode');
+    if (charge === null) {
+      if (chargeRaw === undefined) missing.push('serviceLines.charge');
+      else invalid.push('serviceLines.charge');
     }
+    if (units === null) missing.push('serviceLines.units');
+    if (serviceDate === null) {
+      if (serviceDateRaw === undefined) missing.push('serviceLines.serviceDate');
+      else invalid.push('serviceLines.serviceDate');
+    }
+    if (!procedureCode || charge === null || units === null || !serviceDate) continue;
     lines.push({
       procedureCode,
       modifiers: normaliseModifiers(pick(entry, ['modifiers', 'modifier'])),
@@ -329,8 +356,13 @@ function readCase(stageInput) {
   }
   if (lines.length === 0) missing.push('serviceLines');
 
-  if (missing.length > 0) {
-    return { ok: false, missing: Array.from(new Set(missing)).sort(), kase: null };
+  if (missing.length > 0 || invalid.length > 0) {
+    return {
+      ok: false,
+      missing: Array.from(new Set(missing)).sort(),
+      invalid: Array.from(new Set(invalid)).sort(),
+      kase: null,
+    };
   }
 
   const kase = {
@@ -360,16 +392,20 @@ function readCase(stageInput) {
       name: providerName,
       id: providerId,
       address: readAddress(pick(providerRaw, ['address'])),
+      contact: readContact(pick(providerRaw, ['contact'])),
     },
     subscriber: {
       memberId: subscriberMemberId,
       lastName: subscriberLast,
       firstName: subscriberFirst,
+      dateOfBirth: subscriberBirth,
       address: readAddress(pick(subscriberRaw, ['address'])),
     },
     patient: {
       lastName: patientLast,
       firstName: patientFirst,
+      dateOfBirth: patientBirth,
+      address: readAddress(pick(patientRaw, ['address'])),
     },
     payer: {
       name: payerName,
@@ -380,6 +416,7 @@ function readCase(stageInput) {
       totalCharge,
       placeOfService,
       date: claimDate,
+      frequency: trimmed(pick(claimRaw, ['frequency', 'frequencyType'])) || DEFAULT_FREQUENCY,
     },
     diagnoses,
     lines,
@@ -390,7 +427,7 @@ function readCase(stageInput) {
   const serviceDates = kase.lines.map((line) => line.serviceDate).sort();
   kase.claim.date = claimDate || serviceDates[0] || kase.interchange.date;
 
-  return { ok: true, missing: [], kase };
+  return { ok: true, missing: [], invalid: [], kase };
 }
 
 // ---------------------------------------------------------------------------
@@ -398,7 +435,9 @@ function readCase(stageInput) {
 // ---------------------------------------------------------------------------
 
 function seg(...elements) {
-  return [elements[0]].concat(elements.slice(1).map((e) => (e === undefined || e === null ? '' : String(e)))).join(ELEMENT_SEP);
+  return [elements[0]]
+    .concat(elements.slice(1).map((e) => (e === undefined || e === null ? '' : String(e))))
+    .join(ELEMENT_SEP);
 }
 
 function addressSegments(address) {
@@ -412,14 +451,14 @@ function addressSegments(address) {
 }
 
 /**
- * Builds the 837P interchange text. Returns { text, segmentCount, stSegments }.
+ * Builds the 837P interchange text. Returns the text and the segment counts, so
+ * the self-check can count the transaction set the way the envelope does.
  */
 function build837p(kase) {
-  const envelope = [];
-  const tx = [];
+  const segments = [];
 
   // Envelope.
-  envelope.push(seg(
+  segments.push(seg(
     'ISA', '00', '          ', '00', '          ',
     kase.sender.qualifier, kase.sender.id,
     kase.receiver.qualifier, kase.receiver.id,
@@ -427,90 +466,108 @@ function build837p(kase) {
     REPETITION_SEP, '00501', kase.interchange.controlNumber,
     '0', kase.interchange.usageIndicator, COMPONENT_SEP,
   ));
-  envelope.push(seg(
+  segments.push(seg(
     'GS', 'HC', kase.sender.id, kase.receiver.id,
     kase.interchange.date, kase.interchange.time,
     kase.functionalGroup.controlNumber, 'X', kase.functionalGroup.version,
   ));
-  tx.push(seg('ST', '837', kase.transaction.controlNumber, kase.transaction.version));
-  tx.push(seg(
+  segments.push(seg('ST', '837', kase.transaction.controlNumber, kase.transaction.version));
+  segments.push(seg(
     'BHT', '0019', '00', kase.claim.id,
     kase.claim.date, kase.interchange.time, 'CH',
   ));
 
-  // Loop 1000A: billing provider.
-  tx.push(seg('HL', '1', '', '20', '1'));
-  tx.push(seg('NM1', '41', '2', kase.provider.name, '', '', '', '', '46', 'TIN', '', 'XX', kase.provider.id));
-  tx.push(...addressSegments(kase.provider.address));
+  // Loop 1000A: submitter name.
+  segments.push(seg('HL', '1', '', '20', '1'));
+  segments.push(seg('NM1', '41', '2', kase.provider.name, '', '', '', '', 'XX', kase.provider.id));
+  const contact = contactSegment(kase);
+  if (contact) segments.push(contact);
 
-  // Loop 1000B: payee (the subscriber).
-  tx.push(seg('HL', '2', '1', '20', '0'));
-  tx.push(seg('NM1', '85', '2', kase.subscriber.lastName, kase.subscriber.firstName, '', '', '', 'MI', kase.subscriber.memberId));
-  tx.push(...addressSegments(kase.subscriber.address));
+  // Loop 1000B: billing provider name.
+  segments.push(seg('HL', '2', '1', '20', '0'));
+  segments.push(seg('NM1', '41', '2', kase.provider.name, '', '', '', '', 'XX', kase.provider.id));
+  segments.push(...addressSegments(kase.provider.address));
 
-  // Loop 2000A: patient, with 2010AA (subscriber name).
-  tx.push(seg('HL', '3', '2', '22', '1'));
-  tx.push(seg('NM1', 'IL', '1', kase.patient.lastName, kase.patient.firstName));
-  tx.push(seg('NM1', 'IL', '1', kase.subscriber.lastName, kase.subscriber.firstName));
+  // Loop 2000A: patient name, with 2010AA subscriber name.
+  segments.push(seg('HL', '3', '2', '22', '1'));
+  segments.push(seg('NM1', 'IL', '1', kase.patient.lastName, kase.patient.firstName));
+  segments.push(...addressSegments(kase.patient.address));
+  if (kase.patient.dateOfBirth) segments.push(seg('DMG', 'D8', kase.patient.dateOfBirth));
+  segments.push(seg('NM1', '70', '2', kase.subscriber.lastName, kase.subscriber.firstName));
+  segments.push(...addressSegments(kase.subscriber.address));
+  if (kase.subscriber.dateOfBirth) segments.push(seg('DMG', 'D8', kase.subscriber.dateOfBirth));
 
-  // Loop 2000B: payer, with 2010BA (subscriber name) and 2010BB (patient name).
-  tx.push(seg('HL', '4', '3', '23', '0'));
-  tx.push(seg('NM1', 'PR', '2', kase.payer.name, '', '', '', '', 'PI', kase.payer.id));
-  tx.push(seg('NM1', 'IL', '1', kase.subscriber.lastName, kase.subscriber.firstName));
-  tx.push(seg('NM1', 'IL', '1', kase.patient.lastName, kase.patient.firstName));
+  // Loop 2000B: payer, with 2010BA subscriber name, 2010BB patient name and
+  // 2010BC payer name.
+  segments.push(seg('HL', '4', '3', '23', '0'));
+  segments.push(seg('SBR', 'P', '18', '', '', '', 'CI'));
+  segments.push(seg('NM1', 'IL', '2', kase.subscriber.lastName, kase.subscriber.firstName));
+  if (kase.subscriber.dateOfBirth) segments.push(seg('DMG', 'D8', kase.subscriber.dateOfBirth));
+  segments.push(seg('NM1', 'IL', '1', kase.patient.lastName, kase.patient.firstName));
+  segments.push(seg('NM1', 'PR', '2', kase.payer.name, '', '', '', '', 'PI', kase.payer.id));
 
-  // Loop 2300: claim header.
-  tx.push(seg(
-    'CLM', kase.claim.id, formatAmount(kase.claim.totalCharge), '',
-    kase.claim.placeOfService, '11', '1', '1',
+  // Loop 2300: claim header and diagnoses.
+  segments.push(seg(
+    'CLM', kase.claim.id, formatAmount(kase.claim.totalCharge), kase.claim.frequency, '',
+    kase.claim.placeOfService, 'Y', 'Y', 'Y',
   ));
-  tx.push(seg('DTP', '434', 'D8', kase.claim.date));
-
-  // Loop 2300: health care diagnoses.
+  segments.push(seg('DTP', '434', 'D8', kase.claim.date));
   const hiElements = ['HI'];
   kase.diagnoses.forEach((diagnosis, index) => {
     hiElements.push(`${index === 0 ? 'ABK' : 'ABF'}${COMPONENT_SEP}${diagnosis.code}`);
   });
-  tx.push(hiElements.join(ELEMENT_SEP));
+  segments.push(hiElements.join(ELEMENT_SEP));
 
   // Loop 2400: service lines.
   kase.lines.forEach((line, index) => {
-    const modifierText = line.modifiers.join(REPETITION_SEP);
-    tx.push(seg('LX', String(index + 1)));
-    tx.push(seg(
-      'SV1', `HC${COMPONENT_SEP}${line.procedureCode}`, modifierText,
+    const composite = ['HC', line.procedureCode].concat(line.modifiers).join(COMPONENT_SEP);
+    segments.push(seg('LX', String(index + 1)));
+    segments.push(seg(
+      'SV1', composite,
       formatAmount(line.charge), String(line.units), 'UN',
     ));
-    tx.push(seg('DTP', '472', 'D8', line.serviceDate));
+    segments.push(seg('DTP', '472', 'D8', line.serviceDate));
   });
 
-  // Transaction trailer. SE01 counts the segments of the transaction set, ST
-  // through SE inclusive.
-  const stSegmentCount = tx.length + 1;
-  tx.push(seg('SE', String(stSegmentCount), kase.transaction.controlNumber));
+  // Transaction, group and interchange trailers.
+  const stIndex = segments.findIndex((segment) => segment.startsWith('ST' + ELEMENT_SEP));
+  const transactionSegmentCount = segments.length - stIndex + 1;
+  segments.push(seg('SE', String(transactionSegmentCount), kase.transaction.controlNumber));
+  segments.push(seg('GE', '1', kase.functionalGroup.controlNumber));
+  segments.push(seg('IEA', '1', kase.interchange.controlNumber));
 
-  envelope.push(seg('GE', '1', kase.functionalGroup.controlNumber));
-  envelope.push(seg('IEA', '1', kase.interchange.controlNumber));
-
-  const segments = envelope.slice(0, 2).concat(tx, envelope.slice(2));
   const text = segments.map((segment) => segment + SEGMENT_TERM).join('\n') + '\n';
-  return { text, segmentCount: segments.length, stSegmentCount };
+  return { text, segmentCount: segments.length, transactionSegmentCount };
+}
+
+function contactSegment(kase) {
+  const contact = kase.provider && kase.provider.contact;
+  if (!contact) return null;
+  return seg('PER', 'IC', contact.name, contact.phone, contact.email);
 }
 
 // ---------------------------------------------------------------------------
 // Parsing the file back (the self-check reads the agent's own output)
 // ---------------------------------------------------------------------------
 
-const HL_LOOP_NAMES = {
-  '20:': '1000A',
-  '20:1': '1000B',
-  '22:2': '2000A',
-  '23:3': '2000B',
-};
+// The HL level code (HL03) says which loop the hierarchy level opens. Level code
+// 20 with no parent is the submitter loop, 1000A; with a parent it is the
+// billing provider loop, 1000B.
+function loopNameForHl(elements) {
+  const level = elements[3] || '';
+  const parent = elements[2] || '';
+  if (level === '20') return parent === '' ? '1000A' : '1000B';
+  if (level === '22') return '2000A';
+  if (level === '23') return '2000B';
+  return null;
+}
 
+// The NM1 segments inside a hierarchy level, in document order, name the sub
+// loops: the patient name and the subscriber name in 2000A, then the subscriber
+// name, the patient name and the payer name in 2000B.
 const SUB_LOOP_NAMES = {
   '2000A': ['2000A', '2010AA'],
-  '2000B': ['2000B', '2010BA', '2010BB'],
+  '2000B': ['2010BA', '2010BB', '2010BC'],
 };
 
 function parse837p(text) {
@@ -538,7 +595,7 @@ function parse837p(text) {
     hiCodes: [],
     sv1: [],
     dtp472: [],
-    repetitions: 1,
+    transactionSegmentCount: null,
   };
 
   let currentLoop = null;
@@ -546,8 +603,7 @@ function parse837p(text) {
   let stIndex = -1;
   let seIndex = -1;
 
-  for (let index = 0; index < segments.length; index += 1) {
-    const elements = segments[index];
+  segments.forEach((elements, index) => {
     const tag = elements[0];
     switch (tag) {
       case 'ISA':
@@ -563,7 +619,6 @@ function parse837p(text) {
           controlNumber: elements[13] || null,
           usageIndicator: elements[15] || null,
         };
-        if (result.isa.repetitionSeparator) result.repetitions = result.isa.repetitionSeparator;
         break;
       case 'GS':
         result.gs = {
@@ -604,10 +659,7 @@ function parse837p(text) {
         };
         break;
       case 'HL': {
-        const parent = elements[2] || '';
-        const level = elements[3] || '';
-        const key = `${level}:${parent}`;
-        const name = HL_LOOP_NAMES[key] || (level === '22' ? '2000A' : level === '23' ? '2000B' : null);
+        const name = loopNameForHl(elements);
         currentLoop = name;
         nm1InLoop = 0;
         if (name) result.loops.push(name);
@@ -615,9 +667,9 @@ function parse837p(text) {
       }
       case 'NM1': {
         result.nm1Count += 1;
-        const names = SUB_LOOP_NAMES[currentLoop] || [];
-        const subName = names[nm1InLoop] || null;
-        if (subName && subName !== currentLoop) result.loops.push(subName);
+        const labels = SUB_LOOP_NAMES[currentLoop] || [];
+        const label = labels[nm1InLoop] || null;
+        if (label && label !== currentLoop && !result.loops.includes(label)) result.loops.push(label);
         nm1InLoop += 1;
         break;
       }
@@ -625,11 +677,9 @@ function parse837p(text) {
         result.lxCount += 1;
         break;
       case 'CLM': {
-        const total = normaliseAmount(elements[2]);
         result.clm = {
-          id: elements[1] || null,
-          totalCharge: total === null ? null : total,
-          placeOfService: elements[4] || null,
+          totalCharge: normaliseAmount(elements[2]),
+          placeOfService: elements[5] || null,
         };
         break;
       }
@@ -643,18 +693,12 @@ function parse837p(text) {
         break;
       }
       case 'SV1': {
-        const procedure = (elements[1] || '').split(COMPONENT_SEP);
-        const modifierElement = elements[2] || '';
-        const modifiers = modifierElement
-          ? modifierElement.split(result.repetitions).map((m) => m.trim()).filter(Boolean)
-          : [];
-        const charge = normaliseAmount(elements[3]);
-        const units = normaliseUnits(elements[4]);
+        const composite = (elements[1] || '').split(COMPONENT_SEP);
         result.sv1.push({
-          procedureCode: procedure.length > 1 ? procedure[1] : null,
-          modifiers,
-          charge: charge === null ? null : charge,
-          units: units === null ? null : units,
+          procedureCode: composite.length > 1 ? composite[1] : null,
+          modifiers: composite.slice(2),
+          charge: normaliseAmount(elements[2]),
+          units: normaliseUnits(elements[3]),
         });
         break;
       }
@@ -665,10 +709,9 @@ function parse837p(text) {
       default:
         break;
     }
-  }
+  });
 
-  result.transactionSegmentCount = (stIndex >= 0 && seIndex >= stIndex) ? (seIndex - stIndex + 1) : 0;
-
+  result.transactionSegmentCount = stIndex >= 0 && seIndex >= 0 ? seIndex - stIndex + 1 : null;
   return result;
 }
 
@@ -680,10 +723,15 @@ function selfCheck(kase, built, parsed) {
   const checks = [];
   const add = (name, pass) => checks.push({ name, pass });
 
-  // The transaction segment count written into SE01 must match the segments
-  // actually written between ST and SE inclusive.
-  const stToSeCount = parsed.transactionSegmentCount;
-  add('segment_count_matches_se01', Boolean(parsed.se) && parsed.se.segmentCount === stToSeCount && parsed.se.segmentCount === built.stSegmentCount);
+  // The segment count written into SE01 must match the segments actually
+  // written between ST and SE inclusive.
+  add(
+    'segment_count_matches_se01',
+    Boolean(parsed.se) &&
+    parsed.transactionSegmentCount !== null &&
+    parsed.se.segmentCount === parsed.transactionSegmentCount &&
+    parsed.se.segmentCount === built.transactionSegmentCount,
+  );
   add('st_se_control_number_match', Boolean(parsed.st && parsed.se) && parsed.st.controlNumber === parsed.se.controlNumber);
   add('gs_ge_control_number_match', Boolean(parsed.gs && parsed.ge) && parsed.gs.controlNumber === parsed.ge.controlNumber);
   add('isa_iea_control_number_match', Boolean(parsed.isa && parsed.iea) && parsed.isa.controlNumber === parsed.iea.controlNumber);
@@ -697,13 +745,24 @@ function selfCheck(kase, built, parsed) {
 
   // The sum of the SV1 line charges must equal CLM02.
   const lineChargeSum = parsed.sv1.reduce((acc, line) => acc + (line.charge === null ? 0 : line.charge), 0);
-  add('sv1_charge_sum_equals_clm02', Boolean(parsed.clm) && parsed.clm.totalCharge !== null && lineChargeSum === parsed.clm.totalCharge);
+  add(
+    'sv1_charge_sum_equals_clm02',
+    Boolean(parsed.clm) && parsed.clm.totalCharge !== null && lineChargeSum === parsed.clm.totalCharge,
+  );
 
   // The claim must round-trip to the same line count and the same codes.
   const inputCodes = kase.lines.map((line) => line.procedureCode);
   const parsedCodes = parsed.sv1.map((line) => line.procedureCode);
-  const codesMatch = inputCodes.length === parsedCodes.length && inputCodes.every((code, index) => code === parsedCodes[index]);
+  const codesMatch = inputCodes.length === parsedCodes.length
+    && inputCodes.every((code, index) => code === parsedCodes[index]);
   add('claim_round_trip_line_count_and_codes', codesMatch && parsed.sv1.length === kase.lines.length);
+
+  // The diagnosis codes must round-trip too.
+  const inputDiagnoses = kase.diagnoses.map((diagnosis) => diagnosis.code);
+  const parsedDiagnoses = parsed.hiCodes.slice();
+  const diagnosesMatch = inputDiagnoses.length === parsedDiagnoses.length
+    && inputDiagnoses.every((code, index) => code === parsedDiagnoses[index]);
+  add('diagnosis_codes_round_trip', diagnosesMatch);
 
   return {
     checks,
@@ -732,7 +791,10 @@ function run(input, opts) {
 
   if (!read.ok) {
     decision = 'build_blocked';
-    escalation = { to_agent: ESCALATION_AGENT, reason: REASON_MISSING_INPUT };
+    escalation = {
+      to_agent: ESCALATION_AGENT,
+      reason: read.invalid.length > 0 ? REASON_INVALID_INPUT : REASON_MISSING_INPUT,
+    };
   } else {
     built = build837p(read.kase);
     parsed = parse837p(built.text);
@@ -756,22 +818,20 @@ function run(input, opts) {
     decision,
     detail: {
       missing_fields: read.missing,
+      invalid_fields: read.invalid,
       service_line_count: kase ? kase.lines.length : 0,
       diagnosis_count: kase ? kase.diagnoses.length : 0,
       segment_count: built ? built.segmentCount : 0,
-      transaction_segment_count: built ? built.stSegmentCount : 0,
+      transaction_segment_count: built ? built.transactionSegmentCount : 0,
       procedure_codes: kase ? kase.lines.map((line) => line.procedureCode) : [],
       diagnosis_codes: kase ? kase.diagnoses.map((diagnosis) => diagnosis.code) : [],
       place_of_service: kase ? kase.claim.placeOfService : null,
       self_check_passed: performed,
       self_check_failed_checks: check ? check.failed : [],
-      // The stage builds the file. Sending it is a separate action that needs
-      // the clearing house or the payer portal, so no file is ever sent here.
+      file_sha256: performed ? sha256Hex(built.text) : null,
+      // The file was built and checked, but it was not sent.
       file_sent: false,
       send_action: 'submit_837p',
-      // Only a file that passed the self-check is handed on, so only a checked
-      // file carries a hash in the receipt.
-      file_sha256: performed ? sha256Hex(built.text) : null,
     },
     action: ACTION,
     performed,
@@ -779,8 +839,8 @@ function run(input, opts) {
       check: VERIFY_CHECK,
       pass: performed,
     },
-    // The file was built and checked, but it was not sent: sending needs the
-    // clearing house or the payer portal, and this stage has neither.
+    // Sending needs the clearing house or the payer portal, and this stage has
+    // neither.
     wall: SENDING_WALL,
     escalation,
   };
@@ -803,6 +863,7 @@ function run(input, opts) {
       }
       : null,
     missing_fields: read.missing,
+    invalid_fields: read.invalid,
     // Sending is a separate action and needs an outside feed.
     submission: {
       action: 'submit_837p',
@@ -817,9 +878,4 @@ function run(input, opts) {
 module.exports = {
   id: STAGE_ID,
   run,
-  build837p,
-  parse837p,
-  selfCheck,
-  readCase,
-  canonicalJson,
 };
