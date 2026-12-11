@@ -1,0 +1,79 @@
+{
+  "interchange": {
+    "date": "2026-12-01",
+    "time": "0950",
+    "controlNumber": "000000021",
+    "usageIndicator": "T"
+  },
+  "sender": {
+    "id": "SYNTHETICSENDER",
+    "qualifier": "ZZ"
+  },
+  "receiver": {
+    "id": "SYNTHETICPAYER",
+    "qualifier": "ZZ"
+  },
+  "functionalGroup": {
+    "controlNumber": "7",
+    "version": "005010X222A1"
+  },
+  "transaction": {
+    "controlNumber": "0007",
+    "version": "005010X222A1"
+  },
+  "billingProvider": {
+    "name": "SYNTHETIC FAMILY MEDICINE CLINIC",
+    "npi": "1999999984",
+    "address": {
+      "line1": "100 SYNTHETIC AVENUE",
+      "city": "SYNTHETICVILLE",
+      "state": "CA",
+      "postalCode": "90210"
+    }
+  },
+  "subscriber": {
+    "memberId": "SYN-MEMBER-0001",
+    "lastName": "Synthetic-Subscriber",
+    "firstName": "Synthetic-First",
+    "address": {
+      "line1": "42 SYNTHETIC STREET",
+      "city": "SYNTHETICVILLE",
+      "state": "CA",
+      "postalCode": "90211"
+    }
+  },
+  "patient": {
+    "lastName": "Synthetic-Patient",
+    "firstName": "Synthetic-First"
+  },
+  "payer": {
+    "name": "SYNTHETIC MUTUAL PLAN",
+    "id": "SYN-PAYER-01"
+  },
+  "claim": {
+    "id": "SYN-CLAIM-0001",
+    "totalCharge": "310.00",
+    "placeOfService": "11",
+    "date": "2026-11-20"
+  },
+  "diagnoses": [
+    { "code": "M54.50" },
+    { "code": "M25.561" }
+  ],
+  "serviceLines": [
+    {
+      "procedureCode": "99213",
+      "modifiers": ["25"],
+      "charge": "180.00",
+      "units": 1,
+      "serviceDate": "2026-11-18"
+    },
+    {
+      "procedureCode": "99214",
+      "modifiers": [],
+      "charge": "130.00",
+      "units": 1,
+      "serviceDate": "2026-11-20"
+    }
+  ]
+}
