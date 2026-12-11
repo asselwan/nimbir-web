@@ -1,0 +1,42 @@
+{
+  "name": "catches a multi-day stay that overlaps a same-day outpatient visit",
+  "source": "Nimbir fixture (end-date grouping and the 90-day cap)",
+  "mode": "raw",
+  "cfg": {
+    "mrnField": "patient",
+    "dateField": "date",
+    "endDateField": "end",
+    "typeField": "type",
+    "specialtyField": "specialty",
+    "physicianField": "physician",
+    "claimProviderIdField": "provider",
+    "encounterIdField": "encounter",
+    "claimIdField": "claim",
+    "amountField": "amount",
+    "deniedField": "denied",
+    "paidField": "paid",
+    "payerField": "payer",
+    "locationField": "location",
+    "holdField": "hold",
+    "holdReasonField": "holdReason",
+    "denialCodeField": "denialCode",
+    "denialDescField": "denialDescription",
+    "finClassField": "finClass",
+    "principalDxField": "diagnosis"
+  },
+  "rows": [
+    { "patient": "SYNTH-006", "date": "2026-02-01", "end": "2026-02-03", "type": "Inpatient", "specialty": "Cardiology", "provider": "MF1006", "encounter": "SYNTH-E12", "amount": "1000" },
+    { "patient": "SYNTH-006", "date": "2026-02-02", "type": "Outpatient", "specialty": "Cardiology", "provider": "MF1007", "encounter": "SYNTH-E13", "amount": "250" }
+  ],
+  "expect": {
+    "includedEncounters": 2,
+    "includedDecisions": [true, true],
+    "overlaps": 1,
+    "count": 2,
+    "ruleHit": "IP_with_outpatient_visit",
+    "risk": "Critical",
+    "totalAmount": 1250,
+    "atRiskAmount": 1000,
+    "decision": "overlaps_found"
+  }
+}

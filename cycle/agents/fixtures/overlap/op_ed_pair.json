@@ -1,0 +1,40 @@
+{
+  "name": "finds an OP and ED overlap pair",
+  "source": "api-server src/lib/overlap-rules.test.ts, case 2",
+  "mode": "raw",
+  "cfg": {
+    "mrnField": "patient",
+    "dateField": "date",
+    "endDateField": "end",
+    "typeField": "type",
+    "specialtyField": "specialty",
+    "physicianField": "physician",
+    "claimProviderIdField": "provider",
+    "encounterIdField": "encounter",
+    "claimIdField": "claim",
+    "amountField": "amount",
+    "deniedField": "denied",
+    "paidField": "paid",
+    "payerField": "payer",
+    "locationField": "location",
+    "holdField": "hold",
+    "holdReasonField": "holdReason",
+    "denialCodeField": "denialCode",
+    "denialDescField": "denialDescription",
+    "finClassField": "finClass",
+    "principalDxField": "diagnosis"
+  },
+  "rows": [
+    { "patient": "SYNTH-002", "date": "2026-01-03", "type": "Outpatient", "specialty": "Cardiology", "provider": "MF1001", "encounter": "SYNTH-E3" },
+    { "patient": "SYNTH-002", "date": "2026-01-03", "type": "Emergency", "specialty": "Emergency", "provider": "MF1002", "encounter": "SYNTH-E4" }
+  ],
+  "expect": {
+    "includedEncounters": 2,
+    "includedDecisions": [true, true],
+    "overlaps": 1,
+    "count": 2,
+    "ruleHit": "OP_with_ED",
+    "risk": "High",
+    "decision": "overlaps_found"
+  }
+}

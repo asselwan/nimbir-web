@@ -1,0 +1,42 @@
+{
+  "name": "flags an inpatient stay alongside an outpatient visit",
+  "source": "Nimbir fixture (CLAI-008 canonical denial)",
+  "mode": "raw",
+  "cfg": {
+    "mrnField": "patient",
+    "dateField": "date",
+    "endDateField": "end",
+    "typeField": "type",
+    "specialtyField": "specialty",
+    "physicianField": "physician",
+    "claimProviderIdField": "provider",
+    "encounterIdField": "encounter",
+    "claimIdField": "claim",
+    "amountField": "amount",
+    "deniedField": "denied",
+    "paidField": "paid",
+    "payerField": "payer",
+    "locationField": "location",
+    "holdField": "hold",
+    "holdReasonField": "holdReason",
+    "denialCodeField": "denialCode",
+    "denialDescField": "denialDescription",
+    "finClassField": "finClass",
+    "principalDxField": "diagnosis"
+  },
+  "rows": [
+    { "patient": "SYNTH-004", "date": "2026-01-05", "type": "Inpatient", "specialty": "Cardiology", "provider": "MF1004", "encounter": "SYNTH-E6", "amount": "1,200.00", "denied": "0", "paid": "0" },
+    { "patient": "SYNTH-004", "date": "2026-01-05", "type": "Outpatient", "specialty": "Cardiology", "provider": "MF1005", "encounter": "SYNTH-E7", "amount": "300.00", "denied": "0", "paid": "0" }
+  ],
+  "expect": {
+    "includedEncounters": 2,
+    "includedDecisions": [true, true],
+    "overlaps": 1,
+    "count": 2,
+    "ruleHit": "IP_with_outpatient_visit",
+    "risk": "Critical",
+    "totalAmount": 1500,
+    "atRiskAmount": 1200,
+    "decision": "overlaps_found"
+  }
+}

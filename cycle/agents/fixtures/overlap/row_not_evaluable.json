@@ -1,0 +1,40 @@
+{
+  "name": "hands on rows the rules cannot evaluate",
+  "source": "Nimbir fixture (rows with no service date)",
+  "mode": "raw",
+  "cfg": {
+    "mrnField": "patient",
+    "dateField": "date",
+    "endDateField": "end",
+    "typeField": "type",
+    "specialtyField": "specialty",
+    "physicianField": "physician",
+    "claimProviderIdField": "provider",
+    "encounterIdField": "encounter",
+    "claimIdField": "claim",
+    "amountField": "amount",
+    "deniedField": "denied",
+    "paidField": "paid",
+    "payerField": "payer",
+    "locationField": "location",
+    "holdField": "hold",
+    "holdReasonField": "holdReason",
+    "denialCodeField": "denialCode",
+    "denialDescField": "denialDescription",
+    "finClassField": "finClass",
+    "principalDxField": "diagnosis"
+  },
+  "rows": [
+    { "patient": "SYNTH-005", "date": "", "type": "Outpatient", "provider": "MF1008", "encounter": "SYNTH-E8" },
+    { "patient": "SYNTH-005", "date": "", "type": "Emergency", "provider": "MF1009", "encounter": "SYNTH-E9" },
+    { "patient": "SYNTH-005", "date": "2026-01-06", "type": "Outpatient", "provider": "MF1010", "encounter": "SYNTH-E10" }
+  ],
+  "expect": {
+    "includedEncounters": 1,
+    "includedDecisions": [false, false, true],
+    "overlaps": 0,
+    "decision": "no_overlap",
+    "rowsNotEvaluable": 2,
+    "escalation": { "to_agent": "encounter-merge", "reason": "row_not_evaluable" }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "excludes a PF-prefixed provider row",
+  "source": "api-server src/lib/overlap-rules.test.ts, case 1",
+  "mode": "raw",
+  "cfg": {
+    "mrnField": "patient",
+    "dateField": "date",
+    "endDateField": "end",
+    "typeField": "type",
+    "specialtyField": "specialty",
+    "physicianField": "physician",
+    "claimProviderIdField": "provider",
+    "encounterIdField": "encounter",
+    "claimIdField": "claim",
+    "amountField": "amount",
+    "deniedField": "denied",
+    "paidField": "paid",
+    "payerField": "payer",
+    "locationField": "location",
+    "holdField": "hold",
+    "holdReasonField": "holdReason",
+    "denialCodeField": "denialCode",
+    "denialDescField": "denialDescription",
+    "finClassField": "finClass",
+    "principalDxField": "diagnosis"
+  },
+  "rows": [
+    { "patient": "SYNTH-001", "date": "2026-01-02", "type": "Outpatient", "provider": "MF1001", "encounter": "SYNTH-E1" },
+    { "patient": "SYNTH-001", "date": "2026-01-02", "type": "Emergency", "provider": "PF5071", "encounter": "SYNTH-E2" }
+  ],
+  "expect": {
+    "includedEncounters": 1,
+    "includedDecisions": [true, false],
+    "overlaps": 0,
+    "decision": "no_overlap"
+  }
+}
