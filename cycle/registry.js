@@ -7,8 +7,8 @@
 const ENTRIES = [
   { id: 'eligibility', stage: 'eligibility and registration', state: 'live', agent: 'cycle/agents/eligibility.js' },
   { id: 'authorisation', stage: 'prior authorisation', state: 'needs_feed: payer authorisation feed', agent: null },
-  { id: 'charge_capture', stage: 'charge capture', state: 'needs_wiring', agent: null },
-  { id: 'coding', stage: 'coding and grouping', state: 'needs_wiring', agent: null },
+  { id: 'charge_capture', stage: 'charge capture', state: 'live', agent: 'cycle/agents/charge_capture.js' },
+  { id: 'coding', stage: 'coding and grouping', state: 'live', agent: 'cycle/agents/coding.js' },
   { id: 'scrub', stage: 'pre-bill claim edits', state: 'live', agent: 'check/prebill-core.js' },
   { id: 'overlap', stage: 'encounter overlap edits (MergeAct)', state: 'live', agent: 'cycle/agents/overlap.js' },
   { id: 'submission', stage: 'claim submission', state: 'needs_feed: clearing house or payer portal', agent: null },
@@ -18,7 +18,7 @@ const ENTRIES = [
   { id: 'resolution', stage: 'appeal, corrected claim, reopening drafts', state: 'live', agent: 'appeals/compose.js' },
   { id: 'follow_up', stage: 'open item queue', state: 'live', agent: 'x12/to-work-item.js' },
   { id: 'reporting', stage: 'cycle summary', state: 'live', agent: 'cycle/run.js' },
-  { id: 'extraction', stage: 'document extraction (Tickmark)', state: 'needs_wiring', agent: null }
+  { id: 'extraction', stage: 'document extraction (Tickmark)', state: 'live', agent: 'cycle/agents/extraction.js' }
 ];
 
 module.exports = Object.freeze(ENTRIES.map(entry => Object.freeze({ ...entry })));

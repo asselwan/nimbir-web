@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// cycle/cli.js — node cycle/cli.js <835 file> [claim lines file] [--271 <271 file>] [--overlap <overlap json file>]
+// cycle/cli.js — node cycle/cli.js <835 file> [claim lines file] [--271 <271 file>] [--charge-capture <json file>] [--coding <json file>] [--overlap <overlap json file>] [--extraction <json file>]
 // Prints the receipts of one cycle run as JSON. Fixed `now` so output is
 // byte-for-byte reproducible.
 
@@ -9,18 +9,27 @@ const fs = require('fs');
 const path = require('path');
 const { runCycle } = require('./run.js');
 
-const USAGE = 'usage: node cycle/cli.js <835 file> [claim lines file] [--271 <271 file>] [--overlap <overlap json file>]';
+const USAGE = 'usage: node cycle/cli.js <835 file> [claim lines file] [--271 <271 file>] [--charge-capture <json file>] [--coding <json file>] [--overlap <overlap json file>] [--extraction <json file>]';
 const rawArgs = process.argv.slice(2);
 const positional = [];
 let eligibilityFile;
+let chargeCaptureFile;
+let codingFile;
 let overlapFile;
+let extractionFile;
 
 for (let i = 0; i < rawArgs.length; i++) {
   const arg = rawArgs[i];
   if ((arg === '--271' || arg === '--eligibility') && i + 1 < rawArgs.length) {
     eligibilityFile = rawArgs[++i];
+  } else if (arg === '--charge-capture' && i + 1 < rawArgs.length) {
+    chargeCaptureFile = rawArgs[++i];
+  } else if (arg === '--coding' && i + 1 < rawArgs.length) {
+    codingFile = rawArgs[++i];
   } else if (arg === '--overlap' && i + 1 < rawArgs.length) {
     overlapFile = rawArgs[++i];
+  } else if (arg === '--extraction' && i + 1 < rawArgs.length) {
+    extractionFile = rawArgs[++i];
   } else if (arg.startsWith('--')) {
     console.error(USAGE);
     process.exit(2);
@@ -38,6 +47,26 @@ const root = path.join(__dirname, '..');
 const remit835Text = fs.readFileSync(path.resolve(root, positional[0]), 'utf8');
 const claimLinesText = positional[1] ? fs.readFileSync(path.resolve(root, positional[1]), 'utf8') : undefined;
 const eligibility271Text = eligibilityFile ? fs.readFileSync(path.resolve(root, eligibilityFile), 'utf8') : undefined;
+
+let chargeCaptureInput;
+if (chargeCaptureFile) {
+  const parsed = JSON.parse(fs.readFileSync(path.resolve(root, chargeCaptureFile), 'utf8'));
+  const src = parsed.bulkText === undefined && parsed.input && typeof parsed.input === 'object' ? parsed.input : parsed;
+  chargeCaptureInput = {
+    bulkText: src.bulkText,
+    chargeMaster: src.chargeMaster
+  };
+}
+
+let codingInput;
+if (codingFile) {
+  const parsed = JSON.parse(fs.readFileSync(path.resolve(root, codingFile), 'utf8'));
+  const src = parsed.claimLines === undefined && parsed.input && typeof parsed.input === 'object' ? parsed.input : parsed;
+  codingInput = src.pairs !== undefined
+    ? { claimLines: src.claimLines, pairs: src.pairs }
+    : { claimLines: src.claimLines };
+}
+
 let overlapInput;
 if (overlapFile) {
   const parsedOverlap = JSON.parse(fs.readFileSync(path.resolve(root, overlapFile), 'utf8'));
@@ -47,14 +76,27 @@ if (overlapFile) {
     mode: parsedOverlap.mode
   };
 }
+
+let extractionInput;
+if (extractionFile) {
+  const parsed = JSON.parse(fs.readFileSync(path.resolve(root, extractionFile), 'utf8'));
+  const src = parsed.extractedRows === undefined && parsed.input && typeof parsed.input === 'object' ? parsed.input : parsed;
+  extractionInput = src.codeTable !== undefined
+    ? { extractedRows: src.extractedRows, codeTable: src.codeTable }
+    : { extractedRows: src.extractedRows };
+}
+
 const codes = require('../appeals/codes.json');
-const ptpTable = claimLinesText ? require('../data/ptp-table.json') : undefined;
+const ptpTable = (claimLinesText || chargeCaptureInput) ? require('../data/ptp-table.json') : undefined;
 
 const result = runCycle({
   eligibility271Text,
+  chargeCaptureInput,
+  codingInput,
   claimLinesText,
   overlapInput,
   remit835Text,
+  extractionInput,
   codes,
   ptpTable,
   sourceId: 'CLI',

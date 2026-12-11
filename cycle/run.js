@@ -13,8 +13,11 @@ const { toNimbirRows, computeTotals } = require('../x12/to-nimbir.js');
 const { analyze } = require('../check/denial-check-core.js');
 const { toWorkItems } = require('../x12/to-work-item.js');
 const eligibilityAgent = require('./agents/eligibility.js');
+const chargeCaptureAgent = require('./agents/charge_capture.js');
+const codingAgent = require('./agents/coding.js');
 const overlapAgent = require('./agents/overlap.js');
 const postingAgent = require('./agents/posting.js');
+const extractionAgent = require('./agents/extraction.js');
 
 const DEFAULT_NOW = '2026-01-01T00:00:00.000Z';
 const DEFAULT_SOURCE_ID = 'CYCLE';
@@ -61,6 +64,30 @@ function byId() {
   return id => map.get(id);
 }
 
+function chargeToCodingLine(charge) {
+  const rawCode = String(charge.code ?? '').trim();
+  const parts = rawCode.split('-');
+  const base = parts[0];
+  const rest = parts.slice(1);
+  const isCodeWithModifiers =
+    rest.length > 0 &&
+    /^(\d{5}|\d{4}[A-Za-z]|[A-Za-z]\d{4})$/.test(base) &&
+    rest.every(mod => /^[A-Za-z0-9]{2}$/.test(mod));
+  return {
+    procedureCode: isCodeWithModifiers ? base : rawCode,
+    modifiers: isCodeWithModifiers ? rest : [],
+    dateOfService: charge.date_of_service,
+    units: charge.units
+  };
+}
+
+function capturedChargesToClaimLinesText(captured) {
+  return captured
+    .map(charge => String(charge.code ?? '').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
 function runCycle(options) {
   const opts = options ?? {};
   const codes = opts.codes;
@@ -89,10 +116,74 @@ function runCycle(options) {
     }
   }
 
+  // ---- charge_capture ------------------------------------------------------
+  let capturedCharges = [];
+  {
+    const entry = def('charge_capture');
+    const cci = opts.chargeCaptureInput;
+    const hasChargeCaptureInput = Boolean(
+      cci &&
+      typeof cci === 'object' &&
+      !Array.isArray(cci) &&
+      typeof cci.bulkText === 'string' &&
+      Array.isArray(cci.chargeMaster)
+    );
+    if (!hasChargeCaptureInput) {
+      live.push(receipt(entry, {
+        input: null,
+        decision: 'no_input',
+        action: 'none',
+        performed: false,
+        verify: { check: 'charge_capture_input_supplied', pass: false }
+      }));
+    } else {
+      const captured = chargeCaptureAgent.run(cci, { now });
+      live.push(captured.receipt);
+      if (captured.output && Array.isArray(captured.output.captured)) {
+        capturedCharges = captured.output.captured;
+      }
+    }
+  }
+
+  // ---- coding --------------------------------------------------------------
+  {
+    const entry = def('coding');
+    const ci = opts.codingInput;
+    const hasCodingInput = Boolean(
+      ci &&
+      typeof ci === 'object' &&
+      !Array.isArray(ci) &&
+      Array.isArray(ci.claimLines)
+    );
+    const effectiveCodingInput = hasCodingInput
+      ? ci
+      : (capturedCharges.length > 0
+          ? { claimLines: capturedCharges.map(chargeToCodingLine) }
+          : null);
+    if (!effectiveCodingInput) {
+      live.push(receipt(entry, {
+        input: null,
+        decision: 'no_input',
+        action: 'none',
+        performed: false,
+        verify: { check: 'coding_input_supplied', pass: false }
+      }));
+    } else {
+      live.push(codingAgent.run(effectiveCodingInput, { now }).receipt);
+    }
+  }
+
   // ---- scrub ---------------------------------------------------------------
   {
     const entry = def('scrub');
-    if (typeof opts.claimLinesText !== 'string' || !opts.claimLinesText.trim()) {
+    const explicitClaimLines = typeof opts.claimLinesText === 'string' && opts.claimLinesText.trim()
+      ? opts.claimLinesText
+      : null;
+    const derivedClaimLines = !explicitClaimLines && capturedCharges.length > 0
+      ? capturedChargesToClaimLinesText(capturedCharges)
+      : '';
+    const effectiveClaimLines = explicitClaimLines ?? (derivedClaimLines || null);
+    if (!effectiveClaimLines) {
       live.push(receipt(entry, {
         input: null,
         decision: 'no_input',
@@ -102,7 +193,7 @@ function runCycle(options) {
       }));
     } else if (!opts.ptpTable) {
       live.push(receipt(entry, {
-        input: opts.claimLinesText,
+        input: effectiveClaimLines,
         decision: 'blocked',
         action: 'none',
         performed: false,
@@ -110,11 +201,11 @@ function runCycle(options) {
         wall: 'needs_feed: ptp table'
       }));
     } else {
-      const parsed = prebill.parseLines(opts.claimLinesText);
+      const parsed = prebill.parseLines(effectiveClaimLines);
       const checked = prebill.check(parsed.lines, opts.ptpTable);
       const editsFound = checked.summary ? checked.summary.pairsInTable + checked.summary.pairsNotInTable : 0;
       live.push(receipt(entry, {
-        input: opts.claimLinesText,
+        input: effectiveClaimLines,
         decision: editsFound ? 'edits_found' : 'pass',
         detail: {
           lines_parsed: parsed.lines.length,
@@ -312,6 +403,29 @@ function runCycle(options) {
         performed: true,
         verify: { check: 'workitems_built', pass: workItems.length === open }
       }));
+    }
+  }
+
+  // ---- extraction ----------------------------------------------------------
+  {
+    const entry = def('extraction');
+    const ei = opts.extractionInput;
+    const hasExtractionInput = Boolean(
+      ei &&
+      typeof ei === 'object' &&
+      !Array.isArray(ei) &&
+      Array.isArray(ei.extractedRows)
+    );
+    if (!hasExtractionInput) {
+      live.push(receipt(entry, {
+        input: null,
+        decision: 'no_input',
+        action: 'none',
+        performed: false,
+        verify: { check: 'extraction_input_supplied', pass: false }
+      }));
+    } else {
+      live.push(extractionAgent.run(ei, { now }).receipt);
     }
   }
 

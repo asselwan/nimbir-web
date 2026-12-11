@@ -44,10 +44,10 @@ Rules that bind every stage:
 |---|---|---|---|
 | eligibility | eligibility and registration | live | cycle/agents/eligibility.js |
 | authorisation | prior authorisation | needs_feed: payer authorisation feed | none yet |
-| charge_capture | charge capture | needs_wiring | Relay charge-capture routes (internal) |
-| coding | coding and grouping | needs_wiring | ClaimAct, Tickmark validators |
+| charge_capture | charge capture | live | cycle/agents/charge_capture.js |
+| coding | coding and grouping | live | cycle/agents/coding.js (ClaimAct) |
 | scrub | pre-bill claim edits | live | check/prebill-core.js |
-| overlap | encounter overlap edits (MergeAct) | live | cycle/agents/overlap.js |
+| overlap | encounter overlap edits (MergeAct) | live | cycle/agents/overlap.js (MergeAct) |
 | submission | claim submission | needs_feed: clearing house or payer portal | none yet |
 | remittance | remittance ingest | live | x12/parse835.js, x12/to-nimbir.js |
 | posting | payment posting | live | cycle/agents/posting.js |
@@ -55,7 +55,7 @@ Rules that bind every stage:
 | resolution | appeal, corrected claim, reopening drafts | live | appeals/compose.js |
 | follow_up | open item queue | live | x12/to-work-item.js |
 | reporting | cycle summary | live | cycle/run.js |
-| extraction | document extraction (Tickmark) | needs_wiring | nomoi-tickmark |
+| extraction | document extraction (Tickmark) | live | cycle/agents/extraction.js (Tickmark) |
 
 Every run writes a receipt for all fourteen stages, in this order. Stages that are not live write
 `performed: false`, `decision: "not_run"` and a `wall` equal to their state text. That makes the

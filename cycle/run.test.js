@@ -10,8 +10,11 @@ const { execFileSync } = require('node:child_process');
 
 const { runCycle, registry } = require('./run.js');
 const eligibilityAgent = require('./agents/eligibility.js');
+const chargeCaptureAgent = require('./agents/charge_capture.js');
+const codingAgent = require('./agents/coding.js');
 const overlapAgent = require('./agents/overlap.js');
 const postingAgent = require('./agents/posting.js');
+const extractionAgent = require('./agents/extraction.js');
 const { parse835 } = require('../x12/parse835.js');
 const codes = require('../appeals/codes.json');
 const ptpTable = require('../data/ptp-table.json');
@@ -297,4 +300,241 @@ test('defect 2 fix: reporting counts walls across all 14 receipts and reports st
   );
   const child = JSON.parse(stdout);
   assert.equal(child.manifest_sha256, full.manifest_sha256);
+});
+
+test('wired stage charge_capture: uses agent receipt unchanged when supplied, no_input when absent', () => {
+  const regEntry = registry.find(e => e.id === 'charge_capture');
+  assert.equal(regEntry.state, 'live');
+
+  const absent = runCycle({ now: NOW }).receipts.find(r => r.stage === 'charge_capture');
+  assert.equal(absent.decision, 'no_input');
+  assert.equal(absent.performed, false);
+  assert.equal(absent.wall, null);
+
+  const chargeCaptureInput = {
+    bulkText: [
+      '99213 | Office visit established | 1 | 2026-03-10',
+      '93000 | Electrocardiogram complete | 1 | 2026-03-10'
+    ].join('\n'),
+    chargeMaster: [
+      { code: '99213', description: 'Office visit established' },
+      { code: '93000', description: 'Electrocardiogram complete' }
+    ]
+  };
+  const expected = chargeCaptureAgent.run(chargeCaptureInput, { now: NOW }).receipt;
+  const actual = runCycle({ chargeCaptureInput, now: NOW }).receipts.find(r => r.stage === 'charge_capture');
+  assert.deepEqual(actual, expected);
+  assert.equal(actual.decision, 'captured');
+  assert.equal(actual.performed, true);
+});
+
+test('wired stage coding: uses agent receipt unchanged when supplied, no_input when absent', () => {
+  const regEntry = registry.find(e => e.id === 'coding');
+  assert.equal(regEntry.state, 'live');
+
+  const absent = runCycle({ now: NOW }).receipts.find(r => r.stage === 'coding');
+  assert.equal(absent.decision, 'no_input');
+  assert.equal(absent.performed, false);
+  assert.equal(absent.wall, null);
+
+  const resolvedFixture = JSON.parse(fs.readFileSync(path.join(AGENT_FIXTURES_DIR, 'coding', 'resolved_by_modifier.json'), 'utf8'));
+  const expected = codingAgent.run(resolvedFixture.input, { now: NOW }).receipt;
+  const actual = runCycle({ codingInput: resolvedFixture.input, now: NOW }).receipts.find(r => r.stage === 'coding');
+  assert.deepEqual(actual, expected);
+  assert.equal(actual.decision, 'coded_clean');
+  assert.equal(actual.performed, true);
+
+  const invalidFixture = JSON.parse(fs.readFileSync(path.join(AGENT_FIXTURES_DIR, 'coding', 'invalid_code_escalation.json'), 'utf8'));
+  const invalidExpected = codingAgent.run(invalidFixture.input, { now: NOW }).receipt;
+  const invalidActual = runCycle({ codingInput: invalidFixture.input, now: NOW }).receipts.find(r => r.stage === 'coding');
+  assert.deepEqual(invalidActual, invalidExpected);
+  assert.equal(invalidActual.escalation.to_agent, 'code-research');
+});
+
+test('wired stage extraction: uses agent receipt unchanged when supplied, no_input when absent', () => {
+  const regEntry = registry.find(e => e.id === 'extraction');
+  assert.equal(regEntry.state, 'live');
+
+  const absent = runCycle({ now: NOW }).receipts.find(r => r.stage === 'extraction');
+  assert.equal(absent.decision, 'no_input');
+  assert.equal(absent.performed, false);
+  assert.equal(absent.wall, null);
+
+  const validInput = JSON.parse(fs.readFileSync(path.join(AGENT_FIXTURES_DIR, 'extraction', 'valid_rows.json'), 'utf8'));
+  const expected = extractionAgent.run(validInput, { now: NOW }).receipt;
+  const actual = runCycle({ extractionInput: validInput, now: NOW }).receipts.find(r => r.stage === 'extraction');
+  assert.deepEqual(actual, expected);
+  assert.equal(actual.decision, 'rows_valid');
+  assert.equal(actual.performed, true);
+
+  const mixedInput = JSON.parse(fs.readFileSync(path.join(AGENT_FIXTURES_DIR, 'extraction', 'mixed_batch.json'), 'utf8'));
+  const mixedExpected = extractionAgent.run(mixedInput, { now: NOW }).receipt;
+  const mixedActual = runCycle({ extractionInput: mixedInput, now: NOW }).receipts.find(r => r.stage === 'extraction');
+  assert.deepEqual(mixedActual, mixedExpected);
+  assert.equal(mixedActual.escalation.to_agent, 'document-reread');
+});
+
+test('one flow: charge_capture feeds coding and scrub when codingInput and claimLinesText are absent', () => {
+  const chargeCaptureInput = {
+    bulkText: [
+      '20610 | Major joint injection | 1 | 2026-03-10',
+      '99213 | Office visit established | 1 | 2026-03-10',
+      '93000 | Electrocardiogram complete | 1 | 2026-03-10'
+    ].join('\n'),
+    chargeMaster: [
+      { code: '20610', description: 'Major joint injection' },
+      { code: '99213', description: 'Office visit established' },
+      { code: '93000', description: 'Electrocardiogram complete' }
+    ]
+  };
+
+  const flowed = runCycle({ chargeCaptureInput, ptpTable, now: NOW });
+  const captureReceipt = flowed.receipts.find(r => r.stage === 'charge_capture');
+  const codingReceipt = flowed.receipts.find(r => r.stage === 'coding');
+  const scrubReceipt = flowed.receipts.find(r => r.stage === 'scrub');
+
+  assert.equal(captureReceipt.performed, true);
+  assert.equal(captureReceipt.detail.charges_captured, 3);
+
+  assert.equal(codingReceipt.performed, true);
+  assert.equal(codingReceipt.decision, 'pair_conflicts_found');
+  assert.equal(codingReceipt.detail.claim_lines, 3);
+  assert.equal(codingReceipt.detail.pairs_matched, 1);
+
+  assert.equal(scrubReceipt.performed, true);
+  assert.equal(scrubReceipt.detail.lines_parsed, 3);
+  assert.equal(scrubReceipt.detail.lines_rejected, 0);
+
+  // Explicit codingInput and claimLinesText take precedence over captured charges.
+  const cleanFixture = JSON.parse(fs.readFileSync(path.join(AGENT_FIXTURES_DIR, 'coding', 'clean_claim.json'), 'utf8'));
+  const explicit = runCycle({
+    chargeCaptureInput,
+    codingInput: cleanFixture.input,
+    claimLinesText: '93306\n93320',
+    ptpTable,
+    now: NOW
+  });
+  assert.deepEqual(
+    explicit.receipts.find(r => r.stage === 'coding'),
+    codingAgent.run(cleanFixture.input, { now: NOW }).receipt
+  );
+  assert.equal(explicit.receipts.find(r => r.stage === 'scrub').detail.lines_parsed, 2);
+
+  // When charge_capture captures zero charges, coding and scrub stay no_input with wall null.
+  const emptyCapture = runCycle({
+    chargeCaptureInput: {
+      bulkText: '99213 | Office visit | 1 | 2026-03-10',
+      chargeMaster: [{ code: '93000', description: 'Electrocardiogram complete' }]
+    },
+    ptpTable,
+    now: NOW
+  });
+  const noFlowCoding = emptyCapture.receipts.find(r => r.stage === 'coding');
+  const noFlowScrub = emptyCapture.receipts.find(r => r.stage === 'scrub');
+  assert.equal(noFlowCoding.decision, 'no_input');
+  assert.equal(noFlowCoding.performed, false);
+  assert.equal(noFlowCoding.wall, null);
+  assert.equal(noFlowScrub.decision, 'no_input');
+  assert.equal(noFlowScrub.performed, false);
+  assert.equal(noFlowScrub.wall, null);
+
+  // CLI supports --coding and --extraction flags deterministically.
+  const co97Text = fs.readFileSync(path.join(FIXTURES_DIR, 'synthetic-cardio-bundling-co97.835'), 'utf8');
+  const extractionInput = JSON.parse(fs.readFileSync(path.join(AGENT_FIXTURES_DIR, 'extraction', 'valid_rows.json'), 'utf8'));
+  const directCliMatch = runCycle({
+    codingInput: cleanFixture.input,
+    extractionInput,
+    remit835Text: co97Text,
+    codes,
+    sourceId: 'CLI',
+    now: NOW
+  });
+  const cli = path.join(__dirname, 'cli.js');
+  const stdout = execFileSync(
+    process.execPath,
+    [
+      cli,
+      path.join('x12', 'fixtures', 'synthetic-cardio-bundling-co97.835'),
+      '--coding',
+      path.join('cycle', 'agents', 'fixtures', 'coding', 'clean_claim.json'),
+      '--extraction',
+      path.join('cycle', 'agents', 'fixtures', 'extraction', 'valid_rows.json')
+    ],
+    { cwd: path.join(__dirname, '..'), encoding: 'utf8' }
+  );
+  assert.equal(JSON.parse(stdout).manifest_sha256, directCliMatch.manifest_sha256);
+});
+
+test('one case through the cycle', () => {
+  const eligibility271Text = fs.readFileSync(
+    path.join(AGENT_FIXTURES_DIR, 'eligibility', 'synthetic-active-coverage.271'),
+    'utf8'
+  );
+  const chargeCaptureInput = {
+    bulkText: [
+      '99213-25 | Office visit established | 1 | 2026-03-10',
+      '20610 | Major joint injection | 1 | 2026-03-10',
+      '93000 | Electrocardiogram complete | 1 | 2026-03-10',
+      '10060 | Incision and drainage simple | 1 | 2026-03-10'
+    ].join('\n'),
+    chargeMaster: [
+      { code: '99213-25', description: 'Office visit established' },
+      { code: '20610', description: 'Major joint injection' },
+      { code: '93000', description: 'Electrocardiogram complete' },
+      { code: '10060', description: 'Incision and drainage simple' }
+    ]
+  };
+  const extractionInput = JSON.parse(
+    fs.readFileSync(path.join(AGENT_FIXTURES_DIR, 'extraction', 'valid_rows.json'), 'utf8')
+  );
+  const overlapFixture = JSON.parse(
+    fs.readFileSync(path.join(AGENT_FIXTURES_DIR, 'overlap', 'ip_with_outpatient.json'), 'utf8')
+  );
+  const overlapInput = {
+    rows: overlapFixture.rows,
+    cfg: overlapFixture.cfg,
+    mode: overlapFixture.mode
+  };
+  const remit835Text = fs.readFileSync(
+    path.join(FIXTURES_DIR, 'synthetic-cardio-bundling-co97.835'),
+    'utf8'
+  );
+
+  const cycleInput = {
+    eligibility271Text,
+    chargeCaptureInput,
+    extractionInput,
+    overlapInput,
+    remit835Text,
+    codes,
+    ptpTable,
+    sourceId: 'TEST',
+    now: NOW
+  };
+
+  const first = runCycle(cycleInput);
+  const second = runCycle(cycleInput);
+
+  assert.equal(first.receipts.length, 14);
+  assert.deepEqual(first.receipts.map(r => r.stage), stageIds);
+
+  const performedCount = first.receipts.filter(r => r.performed === true).length;
+  assert.ok(performedCount >= 9, `expected at least 9 performed receipts, got ${performedCount}`);
+
+  // Charge capture flowed into coding and scrub without repeating codingInput or claimLinesText.
+  assert.equal(first.receipts.find(r => r.stage === 'charge_capture').performed, true);
+  assert.equal(first.receipts.find(r => r.stage === 'coding').performed, true);
+  assert.equal(first.receipts.find(r => r.stage === 'scrub').performed, true);
+  assert.equal(first.receipts.find(r => r.stage === 'extraction').performed, true);
+
+  for (const r of first.receipts) {
+    assert.ok(
+      !(r.performed === true && r.verify.pass === false),
+      `${r.stage} had performed true while verify.pass was false`
+    );
+    assert.doesNotMatch(JSON.stringify(r), /human|reviewer|biller|approval/i, r.stage);
+  }
+
+  assert.equal(first.manifest_sha256, second.manifest_sha256);
+  assert.deepEqual(first.receipts, second.receipts);
 });
