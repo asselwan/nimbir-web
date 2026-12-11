@@ -12,6 +12,9 @@ const { parse835 } = require('../x12/parse835.js');
 const { toNimbirRows, computeTotals } = require('../x12/to-nimbir.js');
 const { analyze } = require('../check/denial-check-core.js');
 const { toWorkItems } = require('../x12/to-work-item.js');
+const eligibilityAgent = require('./agents/eligibility.js');
+const overlapAgent = require('./agents/overlap.js');
+const postingAgent = require('./agents/posting.js');
 
 const DEFAULT_NOW = '2026-01-01T00:00:00.000Z';
 const DEFAULT_SOURCE_ID = 'CYCLE';
@@ -70,6 +73,22 @@ function runCycle(options) {
   }
   const live = [];
 
+  // ---- eligibility ---------------------------------------------------------
+  {
+    const entry = def('eligibility');
+    if (typeof opts.eligibility271Text !== 'string' || !opts.eligibility271Text.trim()) {
+      live.push(receipt(entry, {
+        input: null,
+        decision: 'no_input',
+        action: 'none',
+        performed: false,
+        verify: { check: 'eligibility_271_supplied', pass: false }
+      }));
+    } else {
+      live.push(eligibilityAgent.run(opts.eligibility271Text, { now }).receipt);
+    }
+  }
+
   // ---- scrub ---------------------------------------------------------------
   {
     const entry = def('scrub');
@@ -113,6 +132,33 @@ function runCycle(options) {
     }
   }
 
+  // ---- overlap -------------------------------------------------------------
+  {
+    const entry = def('overlap');
+    const oi = opts.overlapInput;
+    const hasOverlapInput = Boolean(
+      oi &&
+      typeof oi === 'object' &&
+      !Array.isArray(oi) &&
+      Array.isArray(oi.rows) &&
+      oi.cfg &&
+      typeof oi.cfg === 'object' &&
+      !Array.isArray(oi.cfg) &&
+      typeof oi.mode === 'string'
+    );
+    if (!hasOverlapInput) {
+      live.push(receipt(entry, {
+        input: null,
+        decision: 'no_input',
+        action: 'none',
+        performed: false,
+        verify: { check: 'overlap_input_supplied', pass: false }
+      }));
+    } else {
+      live.push(overlapAgent.run(oi, { now }).receipt);
+    }
+  }
+
   // ---- remittance ----------------------------------------------------------
   let parsed = null;
   let rows = [];
@@ -139,6 +185,22 @@ function runCycle(options) {
         performed: true,
         verify: { check: 'rows_built', pass: rows.length >= claims }
       }));
+    }
+  }
+
+  // ---- posting -------------------------------------------------------------
+  {
+    const entry = def('posting');
+    if (!parsed) {
+      live.push(receipt(entry, {
+        input: null,
+        decision: 'no_input',
+        action: 'none',
+        performed: false,
+        verify: { check: 'remittance_supplied', pass: false }
+      }));
+    } else {
+      live.push(postingAgent.run(parsed, { now }).receipt);
     }
   }
 
@@ -208,14 +270,21 @@ function runCycle(options) {
         draftsByRoute[finding.route] = (draftsByRoute[finding.route] ?? 0) + 1;
         drafts++;
       }
-      const allCited = findings.filter(f => f.letter).every(f => f.sentenceCount === f.citedCount);
+      const drafted = findings.filter(f => f.letter);
+      const allCited = drafted.every(f => f.sentenceCount === f.citedCount);
+      const uncited = drafted.reduce((n, f) => n + Math.max(0, f.sentenceCount - f.citedCount), 0);
+      const verifyPass = drafts > 0 && allCited;
+      const escalation = drafts > 0 && !allCited
+        ? { to_agent: 'evidence-gather', reason: 'uncited_sentences:' + uncited }
+        : null;
       live.push(receipt(entry, {
         input: { routes: Object.keys(draftsByRoute).sort() },
         decision: drafts ? 'drafts_ready' : 'no_drafts',
         detail: { drafts_by_route: draftsByRoute, drafts },
         action: 'drafted',
-        performed: drafts > 0,
-        verify: { check: 'all_sentences_cited', pass: drafts > 0 && allCited }
+        performed: verifyPass,
+        verify: { check: 'all_sentences_cited', pass: verifyPass },
+        escalation
       }));
     }
   }
@@ -246,34 +315,47 @@ function runCycle(options) {
     }
   }
 
+  // Assemble non-reporting receipts first so reporting counts over all fourteen.
+  for (const r of live) byStage.set(r.stage, r);
+  const beforeReporting = registry.filter(e => e.id !== 'reporting').map(e => byStage.get(e.id));
+
   // ---- reporting -----------------------------------------------------------
   let summary = null;
   {
     const entry = def('reporting');
     const escalationsByAgent = {};
-    for (const r of live) {
+    for (const r of beforeReporting) {
       if (r.escalation) escalationsByAgent[r.escalation.to_agent] = (escalationsByAgent[r.escalation.to_agent] ?? 0) + 1;
     }
-    const walls = live.filter(r => r.wall !== null).length;
+    const walls = beforeReporting.filter(r => r.wall !== null).length;
     const stageTotals = {};
-    for (const r of live) stageTotals[r.stage] = { decision: r.decision, performed: r.performed };
+    for (const r of beforeReporting) stageTotals[r.stage] = { decision: r.decision, performed: r.performed };
     const escalations = Object.values(escalationsByAgent).reduce((a, b) => a + b, 0);
-    live.push(receipt(entry, {
-      input: { stages_before_reporting: live.length },
+    const verifyPass = escalations === beforeReporting.filter(r => r.escalation).length;
+    const stagesPerformed = beforeReporting.filter(r => r.performed).length + (verifyPass ? 1 : 0);
+    const reportingReceipt = receipt(entry, {
+      input: { stages_before_reporting: beforeReporting.length },
       decision: 'summary_written',
-      detail: { stages: registry.length, escalations, walls },
+      detail: { stages: registry.length, escalations, walls, stages_performed: stagesPerformed },
       action: 'summarised_cycle',
-      performed: true,
+      performed: verifyPass,
       verify: {
         check: 'escalation_count_matches',
-        pass: escalations === live.filter(r => r.escalation).length
+        pass: verifyPass
       }
-    }));
-    summary = { stages: registry.length, stage_totals: stageTotals, escalations_by_agent: escalationsByAgent, walls };
+    });
+    byStage.set(entry.id, reportingReceipt);
+    stageTotals[entry.id] = { decision: reportingReceipt.decision, performed: reportingReceipt.performed };
+    summary = {
+      stages: registry.length,
+      stage_totals: stageTotals,
+      escalations_by_agent: escalationsByAgent,
+      walls,
+      stages_performed: stagesPerformed
+    };
   }
 
   // Assemble receipts in registry order.
-  for (const r of live) byStage.set(r.stage, r);
   const receipts = [];
   for (const entry of registry) receipts.push(byStage.get(entry.id));
 

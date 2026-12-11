@@ -42,15 +42,15 @@ Rules that bind every stage:
 
 | id | stage | state in slice 1 | agent / source |
 |---|---|---|---|
-| eligibility | eligibility and registration | needs_feed: payer eligibility feed | none yet |
+| eligibility | eligibility and registration | live | cycle/agents/eligibility.js |
 | authorisation | prior authorisation | needs_feed: payer authorisation feed | none yet |
 | charge_capture | charge capture | needs_wiring | Relay charge-capture routes (internal) |
 | coding | coding and grouping | needs_wiring | ClaimAct, Tickmark validators |
 | scrub | pre-bill claim edits | live | check/prebill-core.js |
-| overlap | encounter overlap edits (MergeAct) | needs_wiring | Relay overlap-rules.ts (internal) |
+| overlap | encounter overlap edits (MergeAct) | live | cycle/agents/overlap.js |
 | submission | claim submission | needs_feed: clearing house or payer portal | none yet |
 | remittance | remittance ingest | live | x12/parse835.js, x12/to-nimbir.js |
-| posting | payment posting | needs_feed: ledger write access | none yet |
+| posting | payment posting | live | cycle/agents/posting.js |
 | denial_triage | denial classification and routing | live | check/denial-check-core.js |
 | resolution | appeal, corrected claim, reopening drafts | live | appeals/compose.js |
 | follow_up | open item queue | live | x12/to-work-item.js |

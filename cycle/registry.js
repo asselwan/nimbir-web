@@ -5,15 +5,15 @@
 'use strict';
 
 const ENTRIES = [
-  { id: 'eligibility', stage: 'eligibility and registration', state: 'needs_feed: payer eligibility feed', agent: null },
+  { id: 'eligibility', stage: 'eligibility and registration', state: 'live', agent: 'cycle/agents/eligibility.js' },
   { id: 'authorisation', stage: 'prior authorisation', state: 'needs_feed: payer authorisation feed', agent: null },
   { id: 'charge_capture', stage: 'charge capture', state: 'needs_wiring', agent: null },
   { id: 'coding', stage: 'coding and grouping', state: 'needs_wiring', agent: null },
   { id: 'scrub', stage: 'pre-bill claim edits', state: 'live', agent: 'check/prebill-core.js' },
-  { id: 'overlap', stage: 'encounter overlap edits (MergeAct)', state: 'needs_wiring', agent: null },
+  { id: 'overlap', stage: 'encounter overlap edits (MergeAct)', state: 'live', agent: 'cycle/agents/overlap.js' },
   { id: 'submission', stage: 'claim submission', state: 'needs_feed: clearing house or payer portal', agent: null },
   { id: 'remittance', stage: 'remittance ingest', state: 'live', agent: 'x12/parse835.js' },
-  { id: 'posting', stage: 'payment posting', state: 'needs_feed: ledger write access', agent: null },
+  { id: 'posting', stage: 'payment posting', state: 'live', agent: 'cycle/agents/posting.js' },
   { id: 'denial_triage', stage: 'denial classification and routing', state: 'live', agent: 'check/denial-check-core.js' },
   { id: 'resolution', stage: 'appeal, corrected claim, reopening drafts', state: 'live', agent: 'appeals/compose.js' },
   { id: 'follow_up', stage: 'open item queue', state: 'live', agent: 'x12/to-work-item.js' },
