@@ -5,14 +5,17 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const { runCycle, registry } = require('./run.js');
 const eligibilityAgent = require('./agents/eligibility.js');
+const authorisationAgent = require('./agents/authorisation.js');
 const chargeCaptureAgent = require('./agents/charge_capture.js');
 const codingAgent = require('./agents/coding.js');
 const overlapAgent = require('./agents/overlap.js');
+const submissionAgent = require('./agents/submission.js');
 const postingAgent = require('./agents/posting.js');
 const extractionAgent = require('./agents/extraction.js');
 const { parse835 } = require('../x12/parse835.js');
@@ -537,4 +540,181 @@ test('one case through the cycle', () => {
 
   assert.equal(first.manifest_sha256, second.manifest_sha256);
   assert.deepEqual(first.receipts, second.receipts);
+});
+
+test('wired stage authorisation: uses agent receipt unchanged when supplied, keeps not_run wall when absent', () => {
+  const regEntry = registry.find(e => e.id === 'authorisation');
+  assert.equal(regEntry.agent, 'cycle/agents/authorisation.js');
+  assert.equal(regEntry.state, 'live_reads_supplied_278; needs_feed: payer authorisation feed');
+  assert.equal(regEntry.needs_feed, 'payer authorisation feed');
+
+  const absent = runCycle({ now: NOW }).receipts.find(r => r.stage === 'authorisation');
+  assert.equal(absent.decision, 'not_run');
+  assert.equal(absent.action, 'none');
+  assert.equal(absent.performed, false);
+  assert.deepEqual(absent.verify, { check: 'stage_not_run', pass: false });
+  assert.equal(absent.wall, 'needs_feed: payer authorisation feed');
+  assert.equal(absent.escalation, null);
+
+  const certified278 = fs.readFileSync(
+    path.join(AGENT_FIXTURES_DIR, 'authorisation', 'synthetic-all-certified.278'),
+    'utf8'
+  );
+  const certifiedInput = {
+    responseText: certified278,
+    requestedServices: [
+      { procedureCode: '99213', units: 2 },
+      { procedureCode: '93000', units: 1 }
+    ]
+  };
+  const expected = authorisationAgent.run(certifiedInput, { now: NOW }).receipt;
+  const actual = runCycle({ authorisationInput: certifiedInput, now: NOW }).receipts.find(r => r.stage === 'authorisation');
+  assert.deepEqual(actual, expected);
+  assert.equal(actual.decision, 'all_certified');
+  assert.equal(actual.performed, true);
+  assert.equal(actual.verify.pass, true);
+  assert.equal(actual.wall, null);
+
+  const pended278 = fs.readFileSync(
+    path.join(AGENT_FIXTURES_DIR, 'authorisation', 'synthetic-pended.278'),
+    'utf8'
+  );
+  const pendedInput = {
+    responseText: pended278,
+    requestedServices: [{ procedureCode: '93000', units: 1 }]
+  };
+  const pendedExpected = authorisationAgent.run(pendedInput, { now: NOW }).receipt;
+  const pendedActual = runCycle({ authorisationInput: pendedInput, now: NOW }).receipts.find(r => r.stage === 'authorisation');
+  assert.deepEqual(pendedActual, pendedExpected);
+  assert.equal(pendedActual.escalation.to_agent, 'follow_up');
+
+  const rejected278 = fs.readFileSync(
+    path.join(AGENT_FIXTURES_DIR, 'authorisation', 'synthetic-aaa-rejection.278'),
+    'utf8'
+  );
+  const rejectedInput = {
+    responseText: rejected278,
+    requestedServices: [{ procedureCode: '93000', units: 1 }]
+  };
+  const rejectedExpected = authorisationAgent.run(rejectedInput, { now: NOW }).receipt;
+  const rejectedActual = runCycle({ authorisationInput: rejectedInput, now: NOW }).receipts.find(r => r.stage === 'authorisation');
+  assert.deepEqual(rejectedActual, rejectedExpected);
+  assert.equal(rejectedActual.escalation.to_agent, 'resolution');
+});
+
+test('wired stage submission: uses agent receipt unchanged when supplied, keeps not_run wall when absent', () => {
+  const regEntry = registry.find(e => e.id === 'submission');
+  assert.equal(regEntry.agent, 'cycle/agents/submission.js');
+  assert.equal(regEntry.state, 'live_builds_837p; needs_feed: clearing house or payer portal');
+  assert.equal(regEntry.needs_feed, 'clearing house or payer portal');
+
+  const absent = runCycle({ now: NOW }).receipts.find(r => r.stage === 'submission');
+  assert.equal(absent.decision, 'not_run');
+  assert.equal(absent.action, 'none');
+  assert.equal(absent.performed, false);
+  assert.deepEqual(absent.verify, { check: 'stage_not_run', pass: false });
+  assert.equal(absent.wall, 'needs_feed: clearing house or payer portal');
+  assert.equal(absent.escalation, null);
+
+  const standardClaim = JSON.parse(
+    fs.readFileSync(path.join(AGENT_FIXTURES_DIR, 'submission', 'synthetic-standard-claim.json'), 'utf8')
+  );
+  const expected = submissionAgent.run(standardClaim, { now: NOW }).receipt;
+  const actual = runCycle({ submissionInput: standardClaim, now: NOW }).receipts.find(r => r.stage === 'submission');
+  assert.deepEqual(actual, expected);
+  assert.equal(actual.decision, 'file_built');
+  assert.equal(actual.performed, true);
+  assert.equal(actual.verify.pass, true);
+  assert.equal(actual.wall, 'needs_feed: clearing house or payer portal');
+  assert.equal(actual.detail.file_sent, false);
+
+  const missingFieldClaim = JSON.parse(
+    fs.readFileSync(path.join(AGENT_FIXTURES_DIR, 'submission', 'synthetic-missing-field.json'), 'utf8')
+  );
+  const missingExpected = submissionAgent.run(missingFieldClaim, { now: NOW }).receipt;
+  const missingActual = runCycle({ submissionInput: missingFieldClaim, now: NOW }).receipts.find(r => r.stage === 'submission');
+  assert.deepEqual(missingActual, missingExpected);
+  assert.equal(missingActual.decision, 'build_blocked');
+  assert.equal(missingActual.performed, false);
+  assert.equal(missingActual.verify.pass, false);
+  assert.equal(missingActual.escalation.to_agent, 'scrub');
+});
+
+test('wired stages authorisation and submission together in one runCycle call', () => {
+  const certified278 = fs.readFileSync(
+    path.join(AGENT_FIXTURES_DIR, 'authorisation', 'synthetic-all-certified.278'),
+    'utf8'
+  );
+  const authorisationInput = {
+    responseText: certified278,
+    requestedServices: [
+      { procedureCode: '99213', units: 2 },
+      { procedureCode: '93000', units: 1 }
+    ]
+  };
+  const submissionInput = JSON.parse(
+    fs.readFileSync(path.join(AGENT_FIXTURES_DIR, 'submission', 'synthetic-standard-claim.json'), 'utf8')
+  );
+  const remit835Text = fs.readFileSync(
+    path.join(FIXTURES_DIR, 'synthetic-cardio-bundling-co97.835'),
+    'utf8'
+  );
+
+  const expectedAuth = authorisationAgent.run(authorisationInput, { now: NOW }).receipt;
+  const expectedSub = submissionAgent.run(submissionInput, { now: NOW }).receipt;
+
+  const cycleInput = {
+    authorisationInput,
+    submissionInput,
+    remit835Text,
+    codes,
+    sourceId: 'CLI',
+    now: NOW
+  };
+
+  const first = runCycle(cycleInput);
+  const second = runCycle(cycleInput);
+
+  assert.equal(first.receipts.length, 14);
+  assert.deepEqual(first.receipts.map(r => r.stage), stageIds);
+  assert.deepEqual(first.receipts.find(r => r.stage === 'authorisation'), expectedAuth);
+  assert.deepEqual(first.receipts.find(r => r.stage === 'submission'), expectedSub);
+
+  const reporting = first.receipts.find(r => r.stage === 'reporting');
+  assert.equal(reporting.detail.walls, first.receipts.filter(r => r.wall !== null).length);
+  assert.equal(reporting.detail.stages_performed, first.receipts.filter(r => r.performed).length);
+
+  for (const r of first.receipts) {
+    assert.ok(
+      !(r.performed === true && r.verify.pass === false),
+      `${r.stage} had performed true while verify.pass was false`
+    );
+    assert.doesNotMatch(JSON.stringify(r), /human|reviewer|biller|approval/i, r.stage);
+  }
+
+  assert.equal(first.manifest_sha256, second.manifest_sha256);
+  assert.deepEqual(first.receipts, second.receipts);
+
+  // CLI supports --authorisation and --submission flags deterministically.
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nimbir-cycle-cli-'));
+  const authJsonPath = path.join(tmpDir, 'authorisation-input.json');
+  try {
+    fs.writeFileSync(authJsonPath, JSON.stringify(authorisationInput), 'utf8');
+    const cli = path.join(__dirname, 'cli.js');
+    const stdout = execFileSync(
+      process.execPath,
+      [
+        cli,
+        path.join('x12', 'fixtures', 'synthetic-cardio-bundling-co97.835'),
+        '--authorisation',
+        authJsonPath,
+        '--submission',
+        path.join('cycle', 'agents', 'fixtures', 'submission', 'synthetic-standard-claim.json')
+      ],
+      { cwd: path.join(__dirname, '..'), encoding: 'utf8' }
+    );
+    assert.equal(JSON.parse(stdout).manifest_sha256, first.manifest_sha256);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

@@ -43,12 +43,12 @@ Rules that bind every stage:
 | id | stage | state in slice 1 | agent / source |
 |---|---|---|---|
 | eligibility | eligibility and registration | live | cycle/agents/eligibility.js |
-| authorisation | prior authorisation | needs_feed: payer authorisation feed | none yet |
+| authorisation | prior authorisation | live_reads_supplied_278; needs_feed: payer authorisation feed | cycle/agents/authorisation.js |
 | charge_capture | charge capture | live | cycle/agents/charge_capture.js |
 | coding | coding and grouping | live | cycle/agents/coding.js (ClaimAct) |
 | scrub | pre-bill claim edits | live | check/prebill-core.js |
 | overlap | encounter overlap edits (MergeAct) | live | cycle/agents/overlap.js (MergeAct) |
-| submission | claim submission | needs_feed: clearing house or payer portal | none yet |
+| submission | claim submission | live_builds_837p; needs_feed: clearing house or payer portal | cycle/agents/submission.js |
 | remittance | remittance ingest | live | x12/parse835.js, x12/to-nimbir.js |
 | posting | payment posting | live | cycle/agents/posting.js |
 | denial_triage | denial classification and routing | live | check/denial-check-core.js |

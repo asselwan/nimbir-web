@@ -13,9 +13,11 @@ const { toNimbirRows, computeTotals } = require('../x12/to-nimbir.js');
 const { analyze } = require('../check/denial-check-core.js');
 const { toWorkItems } = require('../x12/to-work-item.js');
 const eligibilityAgent = require('./agents/eligibility.js');
+const authorisationAgent = require('./agents/authorisation.js');
 const chargeCaptureAgent = require('./agents/charge_capture.js');
 const codingAgent = require('./agents/coding.js');
 const overlapAgent = require('./agents/overlap.js');
+const submissionAgent = require('./agents/submission.js');
 const postingAgent = require('./agents/posting.js');
 const extractionAgent = require('./agents/extraction.js');
 
@@ -55,7 +57,7 @@ function notRun(def) {
     action: 'none',
     performed: false,
     verify: { check: 'stage_not_run', pass: false },
-    wall: def.state
+    wall: def.needs_feed ? 'needs_feed: ' + def.needs_feed : def.state
   });
 }
 
@@ -113,6 +115,18 @@ function runCycle(options) {
       }));
     } else {
       live.push(eligibilityAgent.run(opts.eligibility271Text, { now }).receipt);
+    }
+  }
+
+  // ---- authorisation -------------------------------------------------------
+  {
+    const ai = opts.authorisationInput;
+    const hasAuthorisationInput = Boolean(
+      (typeof ai === 'string' && ai.trim()) ||
+      (ai && typeof ai === 'object' && !Array.isArray(ai))
+    );
+    if (hasAuthorisationInput) {
+      live.push(authorisationAgent.run(ai, { now }).receipt);
     }
   }
 
@@ -247,6 +261,19 @@ function runCycle(options) {
       }));
     } else {
       live.push(overlapAgent.run(oi, { now }).receipt);
+    }
+  }
+
+  // ---- submission ----------------------------------------------------------
+  {
+    const si = opts.submissionInput;
+    const hasSubmissionInput = Boolean(
+      si &&
+      typeof si === 'object' &&
+      !Array.isArray(si)
+    );
+    if (hasSubmissionInput) {
+      live.push(submissionAgent.run(si, { now }).receipt);
     }
   }
 
